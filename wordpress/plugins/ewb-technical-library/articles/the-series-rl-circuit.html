@@ -1,0 +1,24 @@
+title: Resistor and coil in series: the circuit inside every motor
+excerpt: A motor winding is a resistor and a coil in series. Here is how the volts, the ohms and the delay work out.
+paper: My original Georgian College report for AC Circuit Fundamentals (ELEC 1001), July 2018, written with a lab partner. Original title: The Series RL Circuit.
+
+<h2>The short answer</h2>
+<p>Put a resistor and a coil in series on AC and the current falls behind the voltage. The volts across each part add as a right triangle, not in a straight line. Motors, ballasts and transformers all behave this way.</p>
+<h2>What we measured</h2>
+<figure src="rl-voltage-triangle.svg" alt="Right triangle: resistor 3.25 volts across, coil 3.79 volts up, supply 5.0 volts on the slope, with an angle of 49 degrees.">1500 Ω and 25 mH at 10 kHz.</figure>
+<p>Plain adding gives 7.04 V. The triangle gives √(3.246² + 3.790²) = <strong>4.99 V</strong>, from a 5 V supply.</p>
+<h2>The current arrives late</h2>
+<figure src="rl-phase-lag.svg" alt="Two waves over one cycle. The current wave peaks 49 degrees after the voltage wave.">Drawn from the angle we measured.</figure>
+<table><thead><tr><th>Resistor</th><th>Angle on the scope</th><th>Angle from the formula</th></tr></thead><tbody><tr><td>1500 Ω</td><td>49.3°</td><td>46.3°</td></tr><tr><td>560 Ω</td><td>72.0°</td><td>70.4°</td></tr></tbody></table>
+<p>A smaller resistor lets the coil take over, so the delay grows toward 90°.</p>
+<h2>Why an electrician cares</h2>
+<p>The cosine of that angle is the <strong>power factor</strong>. At 49° it is 0.65. So only 65% of the volt-amps do work, and the rest of the current just goes back and forth, heating the wires on the way. Lightly loaded motors are like this.</p>
+<p>There is a second reason. <strong>A coil fights any sudden change in its current.</strong> Open a switch on a running coil and it makes whatever voltage it needs to keep going, which is the arc you see on the contacts.</p>
+<h2>Checking the impedance</h2>
+<p>The report’s first table had impossible totals, so here it is redone from the same readings at 2 kHz:</p>
+<table><thead><tr><th>Circuit</th><th>From volts ÷ amps</th><th>From the triangle</th></tr></thead><tbody><tr><td>470 Ω, 25 mH</td><td>651 Ω</td><td>587 Ω</td></tr><tr><td>1000 Ω, 50 mH</td><td>1319 Ω</td><td>1168 Ω</td></tr></tbody></table>
+<p>The measured values are 11 to 13% higher. A real coil has resistance in its copper, and a meter in its milliamp range adds some of its own. Neither is in the simple formula. Measure the coil’s DC resistance and add it to the resistor for a closer answer.</p>
+<h2>What the original report got wrong</h2>
+<ul><li><strong>Its formula column says 2745 Ω and 2495 Ω.</strong> It mixed the coil’s voltage in with the resistor’s ohms. You can’t add volts to ohms.</li><li><strong>It put the phase angle where the frequency goes</strong> in a worked example.</li><li><strong>The first reactance is a slip.</strong> 2.704 V ÷ 7.686 mA is 352 Ω, not 344.</li><li><strong>It lists a 1500 kΩ resistor.</strong> The readings fit 1500 Ω.</li></ul>
+<h2>Sources</h2>
+<ul><li>Measurements are from the original report below. Impedance is recalculated from them.</li></ul>

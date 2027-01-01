@@ -1,0 +1,26 @@
+title: Power factor correction that works, and how much is enough
+excerpt: Capacitors in parallel cut the supply current by 29% without touching the load. The best size wasn’t the one we thought.
+paper: My original Georgian College report for Power Transmission and Distribution (ELEC 2023), February 2019, written with a lab partner. Original title: Transformer Parallel RLC Lab.
+
+<h2>The short answer</h2>
+<p>Put a capacitor in <strong>parallel</strong> with an inductive load. The load keeps its full voltage and does the same work, and the supply carries less current. Ours dropped from 1.12 to 0.79 A.</p>
+<h2>What happened</h2>
+<p>The load was a 200 Ω resistor and a 200 Ω coil side by side, on a small transformer. We added capacitors in three steps.</p>
+<figure src="parallel-capacitor-amps.svg" alt="Bar chart of supply current: 1.12 amps with no capacitor, 0.87 with 47 VAR, 0.81 with 70 VAR and 0.79 with 82 VAR.">The load used about 78 W every time.</figure>
+<p>The coil needs current to build its magnetic field, twice every cycle, and then gives it back. Without a capacitor, that current travels all the way from the supply. With one next to it, the two pass it back and forth between them.</p>
+<h2>How much is enough?</h2>
+<figure src="parallel-capacitor-vars.svg" alt="Line chart of leftover VARs against capacitor size. At the load it crosses zero near 70 VAR. At the supply it is still 13 VAR at 82.">Zero means perfectly corrected.</figure>
+<p>Look at the load alone and 70 VAR is right. It leaves −2 VAR, as near to zero as you could ask.</p>
+<p>But the <strong>supply</strong> current was lowest at 82 VAR, where the load looked over-corrected. That is because the transformer needs magnetizing current of its own, about 27 VAR even with nothing connected. The extra capacitor was supplying that.</p>
+<p>So measure where you pay, at the supply side, and not at the motor.</p>
+<h2>Don’t overdo it</h2>
+<ul><li>Too much capacitor and the current climbs again, this time leading.</li><li>With the load switched off, leftover capacitors push the voltage up.</li><li>Put a capacitor on the motor side of a starter and it can keep a coasting motor excited. Follow the motor maker’s maximum size.</li><li><strong>Never put them on the output of a drive.</strong> They can destroy it.</li></ul>
+<h2>Compared with series</h2>
+<table><thead><tr><th></th><th>Parallel</th><th><a href="/transformer-series-rlc/">Series</a></th></tr></thead><tbody><tr><td>Voltage at the load</td><td>118.5 V</td><td>107 V</td></tr><tr><td>Useful power</td><td>78 W</td><td>64 W</td></tr><tr><td>Used on buildings</td><td>Yes</td><td>No</td></tr></tbody></table>
+<h2>What the original report got wrong</h2>
+<ul><li><strong>It described test 3 as mostly capacitive.</strong> That was copied from the series lab. Here it was still inductive, with 21 VAR left.</li><li><strong>It said test 4 reduced the capacitance.</strong> It increased it.</li><li><strong>One current is mistyped.</strong> Test 3 was 686 mA in the readings and 878 in the comparison table.</li><li><strong>It linked poor power factor to an unstable system.</strong> The real costs are extra current, extra heat in the wires and utility charges.</li></ul>
+<h2>Is it worth it?</h2>
+<p>Here the watts barely changed: 92.8 before, 92.5 after. Capacitors save a little heat in the wires. They mostly save on a <strong>demand charge</strong> based on kVA, or free up room on a full transformer. <a href="/load-flow-analysis/">This article works out a payback</a>.</p>
+<p><strong>Capacitors stay charged after the power is off.</strong> Wait the time on the label, then test and short them before you touch anything.</p>
+<h2>Sources</h2>
+<ul><li>Readings are from the original report below. Capacitor VARs are worked out from their size and the measured voltage.</li></ul>

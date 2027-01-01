@@ -398,7 +398,88 @@ def generators():
     bars("transformer-load-losses", "Watts lost inside, near full current", [("Resistor", 22.0), ("Inductor", 26.1), ("Capacitor", 23.2)], " W", digits=1, label_w=150)
 
 
+def triangle(name, title, vr, vx, kind, total, angle, alt, part_name=None):
+    """Voltage triangle: resistor along, reactance up (L) or down (C)."""
+    k = 78
+    x0, y0 = 110, 360 if kind == "L" else 110
+    x1, y1 = x0 + vr * k, y0 - vx * k * (1 if kind == "L" else -1)
+    below = 1 if kind == "L" else -1
+    b = [t(24, 40, title, 27, weight=700), line(x0, y0, x1, y0, AMBER, 6, 'stroke-linecap="round"'), line(x1, y0, x1, y1, PURPLE, 6, 'stroke-linecap="round"'), line(x0, y0, x1, y1, BLUE, 6, 'stroke-linecap="round"')]
+    b += [t((x0 + x1) / 2, y0 + (34 if below == 1 else -16), f"Resistor {vr:.2f} V", 23, "middle", AMBER, 700), t(x1 + 16, (y0 + y1) / 2 + 8, part_name or ("Coil" if kind == "L" else "Capacitor"), 23, "start", PURPLE, 700), t(x1 + 16, (y0 + y1) / 2 + 38, f"{vx:.2f} V", 23, "start", PURPLE, 700)]
+    b += [t((x0 + x1) / 2 - 14, (y0 + y1) / 2 + (-18 if kind == "L" else 36), f"Supply {total} V", 23, "end", BLUE, 700), t(x0 + 88, y0 - 16 * below + (0 if below == 1 else 16), angle, 22, "start", weight=600)]
+    svg(name, round(max(y0, y1)) + 56, b, alt)
+
+
+def waves(name, title, lag, alt):
+    import math
+    deg = range(0, 361, 5)
+    chart(name, title, [("Supply voltage", BLUE, [(d, math.sin(math.radians(d))) for d in deg]), ("Current", AMBER, [(d, 0.7 * math.sin(math.radians(d - lag))) for d in deg])], "Degrees of one cycle", "", [0, 90, 180, 270, 360], [-1, 0, 1], h=400, dots=False)
+
+
+def zigzag(x, y, c=INK, horizontal=False):
+    d = f"M{x} {y}" + ("l6 -10l12 20l12 -20l12 20l12 -20l6 10" if horizontal else "l-10 6l20 12l-20 12l20 12l-20 12l10 6")
+    return f'<path d="{d}" fill="none" stroke="{c}" stroke-width="3.5" stroke-linejoin="round"/>'
+
+
+def circuits():
+    """AC circuit labs and the three-phase transformer labs."""
+    import math
+    f = [1, 2, 3, 4, 5, 6, 7, 8]
+    chart("reactance-frequency", "One falls, the other climbs", [("0.047 \u00b5F capacitor", BLUE, list(zip(f, (3376, 1688, 1125, 844, 675.2, 562.4, 482.2, 422)))), ("25 mH coil", AMBER, list(zip(f[:5], (157.6, 315.1, 472.8, 631.6, 788.5))))], "Frequency (kHz)", "Ohms", [0, 2, 4, 6, 8], [0, 1000, 2000, 3000, 4000])
+    bars("inductor-dc-ac", "The same 100 mH coil", [("On DC", 81.3), ("On AC at 3 kHz", 2063, AMBER)], " \u03a9", digits=0, label_w=190)
+    triangle("rc-voltage-triangle", "The volts add at a right angle", 3.96, 2.95, "C", "5.0", "37\u00b0", "Resistor 3.96 volts across, capacitor 2.95 volts down, and the supply of 5.0 volts along the slope at 37 degrees")
+    waves("rc-phase-lead", "The current gets there first", -37, "Current leads voltage by 37 degrees")
+    triangle("rl-voltage-triangle", "The volts add at a right angle", 3.25, 3.79, "L", "5.0", "49\u00b0", "Resistor 3.25 volts across, coil 3.79 volts up, and the supply of 5.0 volts along the slope at 49 degrees")
+    waves("rl-phase-lag", "The current arrives late", 49, "Current lags voltage by 49 degrees")
+    bars("rlc-voltages", "7 volts from a 5 volt supply", [("Supply", 5.0, BLUE), ("Resistor", 4.61), ("Coil", 4.96), ("Capacitor", 7.0, AMBER)], " V", digits=2, label_w=150)
+    triangle("rlc-voltage-triangle", "Coil and capacitor mostly cancel", 4.61, 2.04, "C", "5.0", "24\u00b0", "Resistor 4.61 volts across, the difference between capacitor and coil of 2.04 volts down, and the supply of 5.04 volts along the slope", "Left over")
+    bars("inductor-networks", "Measured against the formula", [("Series, formula", 175), ("Series, measured", 179.5, AMBER), ("Parallel, formula", 14.3), ("Parallel, measured", 18.4, AMBER), ("Design, formula", 58.3), ("Design, measured", 73.5, AMBER)], " mH", digits=1, label_w=220)
+    b = [t(24, 40, "Our 58 mH design", 27, weight=700), f'<circle cx="90" cy="210" r="30" fill="#fff" stroke="{INK}" stroke-width="3"/>', f'<path d="M74 210q8 -16 16 0t16 0" fill="none" stroke="{INK}" stroke-width="3"/>', line(90, 180, 90, 110, INK, 3), line(90, 110, 200, 110, INK, 3), f'<path d="M200 110' + "a11 11 0 0 1 22 0" * 4 + f'" fill="none" stroke="{BLUE}" stroke-width="4"/>', line(288, 110, 560, 110, INK, 3), line(90, 240, 90, 310, INK, 3), line(90, 310, 560, 310, INK, 3)]
+    for x, lab in ((400, "50 mH"), (560, "100 mH")):
+        b += [line(x, 110, x, 165, INK, 3)] + coil(x, 165, AMBER, 4) + [line(x, 245, x, 310, INK, 3), t(x + 22, 213, lab, 22, "start", AMBER, 600)]
+    b += [t(244, 86, "25 mH", 22, "middle", BLUE, 600)] + dots((400, 110), (400, 310))
+    svg("inductor-design-circuit", 346, b, "A 25 millihenry coil in series with a 50 and a 100 millihenry coil in parallel")
+    # oscilloscope screen: 4 div per cycle, 3.3 div high
+    gx, gy, c = 60, 70, 60
+    b = [t(24, 40, "Count the squares", 27, weight=700), f'<rect x="{gx}" y="{gy}" width="{10 * c}" height="{6 * c}" fill="#10242f"/>']
+    b += [line(gx + i * c, gy, gx + i * c, gy + 6 * c, "#35505e", 1.2) for i in range(11)] + [line(gx, gy + i * c, gx + 10 * c, gy + i * c, "#35505e", 1.2) for i in range(7)]
+    pts = " ".join(f"{gx + i * 5:.0f},{gy + 3 * c - 1.65 * c * math.sin(2 * math.pi * (i * 5 / c - 1) / 4):.1f}" for i in range(121))
+    b += [f'<polyline points="{pts}" fill="none" stroke="#7fd4ff" stroke-width="4"/>']
+    yb = gy + 5.3 * c
+    b += [line(gx + c, yb, gx + 5 * c, yb, "#ffb347", 3), line(gx + c, yb - 9, gx + c, yb + 9, "#ffb347", 3), line(gx + 5 * c, yb - 9, gx + 5 * c, yb + 9, "#ffb347", 3), t(gx + 3 * c, yb + 30, "4 squares = one cycle", 22, "middle", "#ffb347", 600)]
+    xb = gx + 8.4 * c
+    b += [line(xb, gy + 1.35 * c, xb, gy + 4.65 * c, "#ffb347", 3), line(xb - 9, gy + 1.35 * c, xb + 9, gy + 1.35 * c, "#ffb347", 3), line(xb - 9, gy + 4.65 * c, xb + 9, gy + 4.65 * c, "#ffb347", 3), t(xb + 14, gy + 2.55 * c, "3.3", 22, "start", "#ffb347", 600), t(xb + 14, gy + 2.55 * c + 26, "high", 22, "start", "#ffb347", 600)]
+    svg("oscilloscope-squares", gy + 6 * c + 24, b, "An oscilloscope screen with a wave 3.3 squares high and 4 squares per cycle")
+    bars("series-rlc-power-factor", "Power factor of the load", [("1. Resistor", 1.00), ("2. Add coil", 0.61, AMBER), ("3. Small capacitor", 0.92), ("4. Matched", 1.00), ("5. Too much", 0.99)], "", digits=2, label_w=230)
+    bars("series-rlc-load-volts", "Volts left for the resistor", [("1. Resistor", 118.8), ("2. Add coil", 61.2, AMBER), ("3. Small capacitor", 99.0), ("4. Matched", 107.0), ("5. Too much", 106.0)], " V", digits=0, label_w=230)
+    chart("parallel-capacitor-vars", "How much capacitor is enough?", [("At the load", BLUE, [(0, 68.8), (47, 21.3), (70, -2.1), (82, -13.9)]), ("At the supply", AMBER, [(0, 96.4), (47, 48.5), (70, 24.8), (82, 13.1)])], "Capacitor added (VAR)", "VAR left over", [0, 20, 40, 60, 80, 100], [-20, 0, 20, 40, 60, 80, 100])
+    bars("parallel-capacitor-amps", "Current from the supply, same load", [("No capacitor", 1.12, AMBER), ("47 VAR", 0.874), ("70 VAR", 0.805), ("82 VAR", 0.791)], " A", digits=2, label_w=180)
+    bars("lost-neutral-voltages", "After the neutral was lost", [("With a neutral", 87.4, "#66788a"), ("Phase A, 171 \u03a9", 77.1), ("Phase B, 200 \u03a9", 84.9), ("Phase C, 300 \u03a9", 102.0, AMBER)], " V", digits=1, label_w=210)
+    b = [t(24, 40, "The neutral held the middle in place", 27, weight=700)]
+    for i, (lab, r, c2) in enumerate((("A", "171 \u03a9", BLUE), ("B", "200 \u03a9", BLUE), ("C", "300 \u03a9", AMBER))):
+        y = 110 + i * 80
+        b += [t(36, y + 8, lab, 25, "middle", weight=700), line(60, y, 300, y, INK, 3), zigzag(300, y, c2, True), line(360, y, 520, y, INK, 3), t(330, y - 22, r, 22, "middle", c2, 600)]
+    b += [line(520, 110, 520, 350, INK, 3), t(36, 358, "N", 25, "middle", weight=700), line(60, 350, 260, 350, INK, 3), line(330, 350, 520, 350, INK, 3), line(276, 334, 312, 366, "#c0392b", 5), line(312, 334, 276, 366, "#c0392b", 5), t(294, 398, "broken", 22, "middle", "#c0392b", 700), t(540, 222, "this point", 22, "start", weight=600), t(540, 250, "drifts", 22, "start", weight=600)]
+    b += [f'<circle cx="520" cy="190" r="6" fill="{INK}"/>']
+    svg("lost-neutral-circuit", 424, b, "Three phases feed unequal resistors that meet at one point. The neutral wire from that point is broken.")
+    # delta and wye windings
+    b = [t(24, 40, "Delta in, wye out", 27, weight=700)]
+    A, B, C = (170, 110), (60, 300), (280, 300)
+    b += [line(*A, *B, BLUE, 5), line(*B, *C, AMBER, 5), line(*C, *A, PURPLE, 5)] + dots(A, B, C) + [t(170, 94, "L1", 23, "middle", weight=700), t(44, 328, "L2", 23, "middle", weight=700), t(298, 328, "L3", 23, "middle", weight=700), t(170, 364, "208 V across each winding", 21, "middle")]
+    n = (530, 232)
+    for (x, y), c2, lab, lx, ly in (((530, 104), BLUE, "X1", 530, 92), ((420, 300), AMBER, "X2", 402, 328), ((640, 300), PURPLE, "X3", 658, 328)):
+        b += [line(*n, x, y, c2, 5), t(lx, ly, lab, 23, "middle", weight=700)] + dots((x, y))
+    b += dots(n) + [t(548, 224, "N", 24, "start", weight=700), t(530, 364, "120 V to N, 208 V line to line", 21, "middle")]
+    svg("delta-wye-windings", 390, b, "Primary windings in a triangle between the lines. Secondary windings from each line to a shared neutral point.")
+    bars("delta-wye-power", "Power in and out, balanced load", [("In (volt-amps)", 294, AMBER), ("Out (watts)", 245)], "", digits=0, label_w=200)
+    bars("open-delta-capacity", "What is left with one transformer gone", [("Three, closed delta", 900), ("Two, added up", 600, "#66788a"), ("Two, in open delta", 520, AMBER)], " VA", digits=0, label_w=240)
+    bars("broken-delta-voltage", "Volts at the open corner", [("All phases equal", 0), ("Phase R at 86.7 V", 38.1), ("Phase R at 10.9 V", 113.6, AMBER)], " V", digits=1, label_w=230)
+    bars("unbalanced-bank-volts", "Secondary voltage at full load", [("No load", 119.6, "#66788a"), ("A: 60 VA unit", 81.1, AMBER), ("B: 250 VA unit", 111.2), ("C: 250 VA unit", 111.4)], " V", digits=1, label_w=200)
+    bars("unbalanced-bank-loading", "How hard each one is working", [("A: 60 VA unit", 284, AMBER), ("B: 250 VA unit", 94), ("C: 250 VA unit", 94)], "%", digits=0, label_w=200)
+
+
 def main():
+    circuits()
     generators()
     dcmotors()
     drives()

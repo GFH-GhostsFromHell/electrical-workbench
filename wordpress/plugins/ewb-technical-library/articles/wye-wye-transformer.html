@@ -1,0 +1,25 @@
+title: Losing the neutral: one phase went up, two went down
+excerpt: Break one wire and a 120 V circuit can become 139 V. We measured it, and the math predicts it to within 2 volts.
+paper: My original Georgian College report for Power Transmission and Distribution (ELEC 2023), March 2019, written with a lab partner. Original title: Wye-Wye Transformer Lab.
+
+<h2>The short answer</h2>
+<p>In a four-wire wye system, the neutral keeps every phase at the same voltage. Break it with uneven loads, and the <strong>lightly loaded phase goes up</strong> while the heavy ones go down. Nothing trips. Equipment just starts to burn out.</p>
+<h2>The circuit</h2>
+<figure src="lost-neutral-circuit.svg" alt="Diagram of three phases feeding resistors of 171, 200 and 300 ohms that meet at one point, with the neutral wire broken.">The meeting point is free to move once the neutral is gone.</figure>
+<h2>What we measured</h2>
+<figure src="lost-neutral-voltages.svg" alt="Bar chart: about 87 volts with a neutral. Without it, phase A 77.1, phase B 84.9 and phase C 102.0 volts.">Phase C had the smallest load and got the most voltage.</figure>
+<p>Our transformers gave about 88 V per phase. On a 120/208 V building the same mix would give about 105, 116 and <strong>139 V</strong>. Computers and lights on the third phase wouldn’t last.</p>
+<p>These loads were only mildly uneven. With one phase nearly empty, its voltage heads for the full 208 V.</p>
+<h2>The math agrees</h2>
+<p>With no neutral, the meeting point moves until the three currents add up to zero. Work that out for 171, 200 and 300 Ω and you get 78, 86 and 101 V. We measured 77, 85 and 102.</p>
+<h2>Signs of a bad neutral</h2>
+<ul><li>Some lights get <strong>brighter</strong> when something else turns on.</li><li>Lights flicker across several circuits.</li><li>Electronics fail for no clear reason, all on the same phase.</li><li>Phase-to-neutral voltages don’t match, while phase-to-phase voltages are fine.</li></ul>
+<p>That last one is the test. In our lab, line to line stayed at 151 to 152 V the whole time. <strong>If you only check line to line, you will miss it.</strong></p>
+<h2>Working on neutrals</h2>
+<ul><li>Don’t open a neutral with the loads on. This lab is what happens downstream.</li><li>An open neutral can have full voltage on it. Treat it as live.</li><li>Torque neutral terminals to the maker’s value. Loose ones are a common cause.</li><li>Single-phase electronics put <a href="/dc-motor-drives-current-limiting/">third harmonics</a> into the neutral, and those add up instead of cancelling.</li></ul>
+<h2>The neutral current with everything connected</h2>
+<p>The three phase currents were 0.507, 0.434 and 0.283 A. With the neutral in place they are 120° apart, and what is left over is about <strong>0.20 A</strong>. If all three were equal it would be zero.</p>
+<h2>What the original report got wrong</h2>
+<ul><li><strong>It gave the neutral current as 82 mA.</strong> It used the angles from the test with the neutral removed. With 120° apart it is about 200 mA.</li><li><strong>It gave the output power as 314 W.</strong> It used the primary’s line voltage as the secondary’s phase voltage. From the secondary readings it is 3 × 87 × 0.501 = 131 W.</li><li><strong>It gave currents as 0.508 mA.</strong> They are amps.</li><li><strong>The currents in the last two rows of its table look swapped.</strong> The set beside the broken neutral voltages doesn’t fit those resistors, and the row above does.</li></ul>
+<h2>Sources</h2>
+<ul><li>Readings are from the original report below. Predicted voltages, neutral current and power are calculated from them.</li></ul>

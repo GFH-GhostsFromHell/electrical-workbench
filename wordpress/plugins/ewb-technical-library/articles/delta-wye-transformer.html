@@ -1,0 +1,28 @@
+title: Delta-wye: the transformer behind most building panels
+excerpt: How three 208 V windings make a 120/208 V system with a neutral, and why the line current is hard to guess.
+paper: My original Georgian College report for Power Transmission and Distribution (ELEC 2023), March 2019, written with a lab partner. Original title: Delta-Wye Transformer Lab.
+
+<h2>The short answer</h2>
+<p>A delta-wye transformer takes three wires in and gives four out. The fourth is a <strong>neutral</strong>, so you get 120 V for outlets and 208 V for motors from the same panel. That is why it is the usual choice for buildings.</p>
+<h2>How it is wound</h2>
+<figure src="delta-wye-windings.svg" alt="Diagram: three primary windings in a triangle between lines, and three secondary windings from a shared neutral to each line.">Matching colours are on the same iron core.</figure>
+<ul><li><strong>Delta side:</strong> each winding sits between two lines and gets the full 208 V.</li><li><strong>Wye side:</strong> each winding goes from a line to the neutral. Ours gave 120 V.</li><li><strong>Line to line on the wye side:</strong> 120 × 1.73 = 208 V.</li></ul>
+<p>With no load we measured 119.8 to 120.5 V to neutral, and 207.5 to 208.8 V line to line.</p>
+<h2>Efficiency, done again</h2>
+<figure src="delta-wye-power.svg" alt="Bar chart: 294 volt-amps in and 245 watts out with a balanced load.">Three 171 Ω resistors on the output.</figure>
+<ul><li><strong>Out:</strong> 118.4² ÷ 171.4 × 3 = 245 W.</li><li><strong>In:</strong> 1.73 × 207.4 V × 0.819 A = 294 VA.</li></ul>
+<p>That makes it <strong>at least 83%</strong>. I say at least because the input is in volt-amps, and the true watts are less. The report said 58%. It multiplied the input by 3 instead of 1.73.</p>
+<p>It is still low because three 300 VA transformers were carrying about a quarter of their rating. Near full load, one of these reaches <a href="/transformer-voltage-regulation/">about 91%</a>.</p>
+<h2>Uneven loads get complicated</h2>
+<p>On the delta side, each line feeds <strong>two</strong> windings. Its current is the difference between them, at an angle. Only when everything is balanced does that come to 1.73 times the winding current.</p>
+<p>In our single-load test the line carried 0.704 A and the winding 0.23 A. That is 3.1 times. Nothing is wrong. The shortcut simply doesn’t apply.</p>
+<p>The winding also carries its own magnetizing current, whatever the load. So winding current won’t match the turns ratio exactly when the load is small. The report blamed the difference on wire resistance, but resistance can’t make current disappear in a series path.</p>
+<h2>Two more reasons people choose it</h2>
+<ul><li><strong>It keeps third harmonics local.</strong> They circulate in the delta instead of going back into the supply. That heats the transformer, so it may need to be <a href="/k-factor-transformer-sizing/">K-rated</a>.</li><li><strong>A ground fault on the wye side</strong> looks like a line-to-line load from the delta side. The ground fault protection upstream won’t see it.</li></ul>
+<p>The two sides are also <strong>30° apart</strong>. <a href="/phase-angle-effect-of-transformer-configurations/">Never parallel</a> a delta-wye with a wye-wye or delta-delta.</p>
+<h2>Before you energize one</h2>
+<ol><li>Check that the neutral point is bonded to ground in the one place the design shows.</li><li>Check all three line-to-neutral voltages before closing the secondary breaker. They should match.</li><li>If one reads high and two low, suspect <a href="/wye-wye-transformer/">an open neutral</a>.</li></ol>
+<h2>What the original report got wrong</h2>
+<ul><li><strong>58% efficiency,</strong> as above.</li><li><strong>It explained the wrong connection.</strong> Part of its answer is about wye-delta.</li><li><strong>It gave currents as “7 mA.”</strong> They were 0.7 A.</li></ul>
+<h2>Sources</h2>
+<ul><li>Readings are from the original report below. Power and efficiency are recalculated.</li></ul>
