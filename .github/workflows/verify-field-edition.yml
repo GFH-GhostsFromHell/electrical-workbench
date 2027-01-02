@@ -5,6 +5,7 @@ on:
     paths:
       - 'portal/src/main/resources/static/**'
       - 'portal/src/test/js/field-edition.test.cjs'
+      - 'portal/src/test/js/page-links.test.cjs'
       - '.github/workflows/verify-field-edition.yml'
   push:
     branches: [development/field-edition-0.5.0, main]
@@ -25,4 +26,4 @@ jobs:
         with:
           node-version: '22'
       - name: Check Field Edition navigation and preserved worksheet controls
-        run: node --test portal/src/test/js/field-edition.test.cjs portal/src/test/js/calculator-navigation.test.cjs
+        run: node --test portal/src/test/js/field-edition.test.cjs portal/src/test/js/calculator-navigation.test.cjs portal/src/test/js/page-links.test.cjs

@@ -37,7 +37,7 @@ test('no worksheet page reads a typed value with parseFloat', () => {
 test('the shared list of entries reads the same here as in the Android, iPhone and Windows apps', () => {
   const rows = fs.readFileSync(path.join(__dirname, '../resources/number-entry-cases.txt'), 'utf8').split('\n').filter(l => l && !l.startsWith('#'));
   assert.ok(rows.length > 30);
-  const source = fs.readFileSync(path.join(__dirname, '../../../../windows-client-preview/Pages/desktop-pages.js'), 'utf8'), match = /function number\(t\)\{.*\}/.exec(source);
+  const source = fs.readFileSync(path.join(__dirname, '../../../../portal/src/main/resources/static/desktop-pages.js'), 'utf8'), match = /function number\(t\)\{.*\}/.exec(source);
   const windows = new Function('return ' + match[0])(); // Windows pages use a point in every region
   for (const row of rows) {
     const [, typed, point, comma] = /^\[(.*)\]\|(.*)\|(.*)$/.exec(row), text = JSON.parse('"' + typed + '"'), want = v => v === 'refused' ? null : Number(v);

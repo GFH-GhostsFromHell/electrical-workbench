@@ -126,8 +126,7 @@ public static class PreviewPolicy
     public static readonly IReadOnlyList<Tool> AllTools = Array.AsReadOnly(Tools.Where(t => !Folded.ContainsKey(t.Id)).Concat(OnlineTools).ToArray());
     // Written for this app (Pages/). Everything else in Assets is the portal file, unchanged.
     public static readonly IReadOnlySet<string> DesktopPages = new HashSet<string>(new[] {
-        "study-centre.html", "electrical-safety.html", "trade-career.html", "job-records.html", "design-desk.html", "guided-worksheets.html", "desktop-pages.css", "desktop-pages.js",
-        "question-bank.js"
+        "electrical-safety.html", "trade-career.html", "job-records.html", "design-desk.html", "guided-worksheets.html"
     }, StringComparer.Ordinal);
     public static readonly IReadOnlySet<string> Assets = new HashSet<string>(new[] {
         "drawing-read.js", "drawing-read.css", "drawing-read-engine.js", "text-reader.js", "text-reader-core.js", "text-reader-english.js", "plan-takeoff.html", "plan-takeoff.css", "plan-takeoff.js", "plan-takeoff-engine.js", "plan-route.js", "plan-route-engine.js", "plan-route-3d.js", "plan-route-pdf.js", "plan-route-sample.js", "plan-route-walk.js", "plan-circuits.js", "one-line-plan.js", "pdf-reader.js", "pdf-reader-worker.js", "pdf-reader-jbig2.js", "pdf-reader-jpeg2000.js",

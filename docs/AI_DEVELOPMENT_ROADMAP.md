@@ -580,3 +580,9 @@ A new tool gives the full installation procedure for the connection picked: eigh
 - [x] Live on the website and in Google Play internal testing (1191) since 2027-01-01 (#334, `e8e54570`).
 - `fix/one-line-keeps-focus`: a redraw dropped keyboard focus from an item, so Enter did nothing. Older than #334; its new browser test caught it on main.
 - Next: lock out single circuits inside a panel, and fuel and run time.
+
+### 2027-01-02: Daily Red Seal quiz on the website
+- `fix/daily-quiz-on-website`: Home linked to `/study-centre.html`, which only the Windows app had, so the website answered "This page is not available" (owner's report). The website now has the page, with the daily 25, the exam simulator and the history, also offline.
+- `study-centre.html`, `desktop-pages.css`, `desktop-pages.js` and `question-bank.js` moved from `windows-client-preview/Pages/` to the portal's static folder. The Windows app packs them from there, so there is one copy.
+- `page-links.test.cjs` fails when any website page links to a page the website does not have.
+- Android and iPhone have their own quiz screens and were not affected.

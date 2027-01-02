@@ -14,7 +14,7 @@ function add(b,rec){const rows=raw(b);rows.push({...rec,_syncId:uuid()});write(b
 function update(b,sid,patch){write(b,raw(b).map(r=>(r._syncId||r.id)===sid?{...r,...patch}:r));}
 function remove(b,sid){write(b,raw(b).filter(r=>(r._syncId||r.id)!==sid));}
 let listening=false;
-function sync(buckets,refresh){if(!w.EWAccountSync)return;const s=id('sync');if(!listening){listening=true;w.EWAccountSync.onStatus(m=>{if(s)s.textContent=m.replace('Offline changes kept on this device. Sign in to sync','Saved on this PC. Sign in from Online workspace to sync.');});}buckets.forEach(b=>w.EWAccountSync.register(b,keyOf(b),refresh));}
+function sync(buckets,refresh){if(!w.EWAccountSync)return;const s=id('sync');if(!listening){listening=true;w.EWAccountSync.onStatus(m=>{if(s)s.textContent=!(w.chrome&&w.chrome.webview)?m:m.replace('Offline changes kept on this device. Sign in to sync','Saved on this PC. Sign in from Online workspace to sync.');});}buckets.forEach(b=>w.EWAccountSync.register(b,keyOf(b),refresh));}
 // The same rules as parseEntry in calculation-results.js: "1,500" is 1500 and anything unclear is null. Tested against number-entry-cases.txt.
 function number(t){t=String(t??'').trim().replace(/[\u00a0\u202f]/g,' ').replace(/^\u2212/,'-');if(/^[+-]?[1-9]\d{0,2}(?:([ ,])\d{3})(?:\1\d{3})*(?:\.\d+)?$/.test(t))t=t.replace(/[ ,]/g,'');else if(/^[+-]?0?,\d+$/.test(t))t=t.replace(',','.');if(!/^[+-]?(?:\d+\.?\d*|\.\d+)(?:e[+-]?\d+)?$/i.test(t))return null;const v=Number(t);return Number.isFinite(v)?v:null}
 // The field then shows the number that was used, so the picture, saved copy and printout match it.
