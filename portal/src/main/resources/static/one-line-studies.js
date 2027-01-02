@@ -24,6 +24,8 @@ function network(d) {
   const branches = [], unsized = [];
   for (const w of d.wires) {
     const a = end(items.get(w.from), w), b = end(items.get(w.to), w), x = quick.wires[w.id] || {}, size = w.size || x.size, z = size && E.wireOhms(w, size, pos(w.sets) || x.sets || 1);
+    // Both ends are noted first: a wire on the side of a transfer switch that is off touches nothing else there.
+    find(a); find(b);
     if (z) branches.push({ kind: 'wire', id: w.id, a, b, ohms: [z.re, z.im] }); else { join(a, b); if (pos(w.lenM) && x.live) unsized.push({ level: 'warn', id: w.id, text: E.wireName(d, w) + ' has a length but no size, so its impedance is left out of the studies.' }); }
   }
   for (const i of d.items) { if (twoSided(i)) { find(i.id + ':p'); find(i.id + ':s'); if (i.type !== 'transformer' && i.type !== 'line') continue; branches.push({ kind: i.type, id: i.id, a: i.id + ':p', b: i.id + ':s', item: i }); } else find(i.id); }

@@ -36,6 +36,9 @@ Tap a panel, then **Branch circuits**. Each circuit has a kind, load, poles, len
 
 ## Sizing a transformer
 Leave its kVA blank. The size is the next standard kVA at or above the load below it, on its busiest phase, plus **Room for growth**. With no load entered yet, it plans on 80 % of the rating of the first panel or bus below and says so. **What size?** compares neighbouring sizes. A panel offers **Put one before this** and **Feed another panel through one**; a wire offers **Put a transformer in this wire**. Breakers are added with it.
+- **Wire behind a breaker.** A feeder wire suits the nearest breaker or fuse ahead of it, past switches, meter bases and transfer switches. After a transfer switch it suits the larger of the two supplies. Wire straight from a supply suits the first breaker it runs to, the main breaker in its panel, or the service size of a switch that is the main. Wire from a generator also carries its nameplate current. Until 2027-01-01 a switch in between hid the breaker, so a light load gave a wire too small for it.
+- **Both sides of a transfer switch** have sizes, whichever side is on. The side that is off is worked out with that side on.
+- **Meter base** is a switch with `kind: 'meter'`. Studies, ETAP and older app versions read it as a closed switch.
 - A main or feeder breaker is held to the rating of the panel it protects, is not smaller than a transformer breaker it feeds, and the wire matches the breaker ahead of it.
 - Seen from a delta primary, a load from one secondary phase to neutral is a load between two primary phases. Continuous panel load adds 25 % to feeder wires and breakers.
 

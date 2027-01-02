@@ -586,3 +586,13 @@ A new tool gives the full installation procedure for the connection picked: eigh
 - `study-centre.html`, `desktop-pages.css`, `desktop-pages.js` and `question-bank.js` moved from `windows-client-preview/Pages/` to the portal's static folder. The Windows app packs them from there, so there is one copy.
 - `page-links.test.cjs` fails when any website page links to a page the website does not have.
 - Android and iPhone have their own quiz screens and were not affected.
+
+### 2027-01-01: Wire and raceway sizes around a transfer switch
+- `feature/standby-service-sizing`, on top of #334. **Calculation fix:** with a 200 A main and an 80 A load, the wires to the meter and from the transfer switch to the panel were sized for 80 A (No. 4) with no warning. They now suit the 200 A breaker (3/0 copper). Saved drawings with a switch, transfer switch or unprotected supply wire can show a larger starting size. A size that was typed in is kept, and reported if it is too small.
+- Both supplies of a transfer switch have wire and raceway sizes at once. Raceway size shows beside the wire on the drawing.
+- Meter base, and a "House with a standby generator" drawing that opens on Sizes. Its ratings are examples.
+- **Crash fix, older than this branch:** a size and length typed on the side of a transfer switch that is off stopped the whole drawing.
+- No Code table or value was added. Offline copies move to v105.
+- Website, Android and Windows take it from the shared files. The iPhone App Store branch takes it when it next takes main; there are no new files to pack.
+- Not done: bonding wire size (Table 16 is not stored, so it is typed in), generator models, and lower output on natural gas.
+- Not tried on a physical device.

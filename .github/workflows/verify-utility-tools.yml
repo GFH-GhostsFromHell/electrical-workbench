@@ -65,6 +65,7 @@ on:
       - 'portal/src/test/js/transformer-install.test.cjs'
       - 'scripts/test-generator-install-browser.cjs'
       - 'scripts/test-one-line-standby-browser.cjs'
+      - 'scripts/test-one-line-house-generator-browser.cjs'
       - 'portal/src/main/resources/static/one-line*'
       - 'portal/src/test/js/one-line-standby.test.cjs'
       - 'scripts/test-transformer-install-browser.cjs'
@@ -118,6 +119,7 @@ jobs:
           PLAYWRIGHT_MODULE="$RUNNER_TEMP/browser/node_modules/playwright" node scripts/test-saved-tools-browser.cjs
           PLAYWRIGHT_MODULE="$RUNNER_TEMP/browser/node_modules/playwright" node scripts/test-generator-install-browser.cjs "$RUNNER_TEMP/screens"
           PLAYWRIGHT_MODULE="$RUNNER_TEMP/browser/node_modules/playwright" node scripts/test-one-line-standby-browser.cjs "$RUNNER_TEMP/screens"
+          PLAYWRIGHT_MODULE="$RUNNER_TEMP/browser/node_modules/playwright" node scripts/test-one-line-house-generator-browser.cjs "$RUNNER_TEMP/screens"
           PLAYWRIGHT_MODULE="$RUNNER_TEMP/browser/node_modules/playwright" node scripts/test-transformer-install-browser.cjs "$RUNNER_TEMP/screens"
           PLAYWRIGHT_MODULE="$RUNNER_TEMP/browser/node_modules/playwright" node scripts/test-finder-return-browser.cjs
           PLAYWRIGHT_MODULE="$RUNNER_TEMP/browser/node_modules/playwright" node scripts/test-dashboard-browser.cjs
