@@ -1,0 +1,29 @@
+title: Planning a control network for five substations
+excerpt: Two paths to every site, a firewall at every door, and a plan for the day one of them fails.
+paper: My original Georgian College report for Networking (COMP 3031), December 2020. Original title: SCADA Networks.
+
+<h2>The short answer</h2>
+<p>SCADA lets one control room see and switch equipment that is kilometres away. The network has three jobs: keep working when something breaks, keep strangers out, and never leave an operator guessing.</p>
+<h2>The plan</h2>
+<figure src="substation-network.svg" alt="A control room reaches a north hub and a south hub by radio, with cellular backup. The hubs connect to two and three stations.">Redrawn and simplified from the report.</figure>
+<ul><li><strong>Radio</strong> is the main path. The utility owns it, and it works when the phone network is down.</li><li><strong>Cellular</strong> is the backup.</li><li><strong>Hubs</strong> gather two or three stations each, which saves towers.</li></ul>
+<p>One warning. Two paths only help if they <strong>fail separately</strong>. If the radio and the cell modem share one power supply, or one hub, then one fault takes out both. Lose the north hub here and two stations go dark.</p>
+<h2>What is in each station</h2>
+<ul><li><strong>Relays</strong> protect the equipment. They work by themselves, with no network.</li><li><strong>An RTU or gateway</strong> collects their data and speaks to the control room.</li><li><strong>A network switch</strong> built for heat, dust and surges. An office one won’t last.</li><li><strong>A firewall.</strong></li><li><strong>A battery.</strong> This matters most during an outage.</li></ul>
+<p>The most important rule is in the first line. <strong>Protection must never depend on the network.</strong></p>
+<h2>Is the radio fast enough?</h2>
+<p>Say each station sends 250 bytes when asked, at 9600 bits a second. That is about 10 bits for each byte, so 2500 ÷ 9600 = 0.26 seconds. Five stations take <strong>1.3 seconds</strong>, plus the time to switch the radio back and forth.</p>
+<p>That is fine for watching a feeder. Two things make it better:</p>
+<ul><li><strong>Report by exception:</strong> stations only speak up when something changes.</li><li><strong>Time stamps at the station.</strong> Then the order of events is right, even if the messages arrive late.</li></ul>
+<h2>Keeping people out</h2>
+<p>A firewall is a start and not a plan.</p>
+<ol><li>Keep the control network separate from the office one.</li><li>Block everything, then allow only what is needed.</li><li>Encrypt the radio and cellular links.</li><li>No remote access without a second proof of identity.</li><li>Change every default password.</li><li>Keep an offline copy of every setting, and practise restoring one.</li></ol>
+<p>And when the link is lost, the screen must <strong>say so</strong>. An old number that looks live is more dangerous than no number.</p>
+<h2>Choosing a supplier</h2>
+<p>The report picks one system and calls the choice obvious. Before you agree with anyone, ask:</p>
+<ul><li>Can it talk to the relays I already have?</li><li>Who fixes it at 3 a.m.?</li><li>What does it cost over ten years?</li><li>How long will they support this version?</li><li>Can I speak with a utility my size that uses it?</li></ul>
+<h2>What the original report got wrong</h2>
+<ul><li><strong>It says SEL relays come from Germany.</strong> Schweitzer Engineering Laboratories is American.</li><li><strong>It says one security product “cannot be cracked.”</strong> Nobody can promise that. Be careful of anyone who does.</li><li><strong>It mixes up relays and controllers.</strong> A gateway collects data. A relay protects.</li><li><strong>It judges a supplier by its CEO’s approval rating.</strong></li><li><strong>It gives no data rates, and no plan for losing a hub.</strong></li></ul>
+<p>For the basics of how these networks fit together, <a href="/utility-scada-network-basics/">start here</a>.</p>
+<h2>Sources</h2>
+<ul><li>The layout is from the original report below. The timing example and the security list are mine.</li></ul>

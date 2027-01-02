@@ -140,4 +140,6 @@ Plugin 0.9.14 adds six AC circuit labs, two transformer RLC labs and four three-
 
 Plugin 0.9.15 adds the remaining power quality labs, insulation and relay testing, two alternator labs and four transmission labs, for sixty-nine of about 80. Three power quality papers are pre-labs with no readings, and their articles say so.
 
-Plugin 0.9.16 adds five ETAP studies, three protection papers and two instrument labs, for seventy-nine articles. The ETAP 2 article shows that the line was entered as 0.2 + j0 ohms, which explains most of its 15% gap. Next: the twelve remaining papers, which are projects, drawings and programming work.
+Plugin 0.9.16 adds five ETAP studies, three protection papers and two instrument labs, for seventy-nine articles. The ETAP 2 article shows that the line was entered as 0.2 + j0 ohms, which explains most of its 15% gap.
+
+Plugin 0.9.17 adds the last twelve: the house survey, home inspection, two microprocessor projects, the PLC lab, two drawing sets, two electroplating posts, SCADA, GIS and radar. All ninety-one college papers now have an article. Next: deploy, then apply them in WordPress.

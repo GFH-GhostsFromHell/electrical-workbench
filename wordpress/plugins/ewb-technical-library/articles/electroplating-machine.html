@@ -1,0 +1,28 @@
+title: We built a machine to plate circuit boards. The first four plating tests failed.
+excerpt: It only worked at the end. What failed each time, and the numbers that fixed it.
+paper: My original Georgian College technical report (TECR 3008), December 2020, written with a partner. Original title: Electroplating Machine.
+
+<h2>The short answer</h2>
+<p>A circuit board with copper on both sides needs copper <strong>inside</strong> the holes to join them. You grow it with electricity. Ours worked when the holes were clean, the bath was warm, the pump was on, and we gave it enough time. Miss any one and it failed.</p>
+<h2>The machine</h2>
+<figure src="plating-tank.webp" alt="A glass tank divided into four, with a wooden frame on top holding copper bars, two heaters and two probes. Black clips connect the bars to cables.">Two fish tanks made into four chambers. The bars carry the current. The tubes blow bubbles.</figure>
+<p>Four chambers: clean, etch, copper and tin. A PLC ran the heaters and pump. <a href="/electroplating-machine-presentation/">The control panel has its own article</a>.</p>
+<h2>What went wrong, in order</h2>
+<table><thead><tr><th>Test</th><th>What happened</th><th>Why</th></tr></thead><tbody><tr><td>5</td><td>No copper in the holes</td><td>Not cleaned or deburred</td></tr><tr><td>6</td><td>Gaps in the copper</td><td>Air pump left off</td></tr><tr><td>7</td><td>Copper flaked</td><td>Not degreased, too cold, 10 minutes</td></tr><tr><td>8</td><td>Not all the way through</td><td>15 minutes, and the current had dropped</td></tr><tr><td>9 and 10</td><td>Good</td><td>Everything right, 20 minutes</td></tr></tbody></table>
+<figure src="plating-bubbles.webp" alt="Close-up of a copper board with a bubble trapped in every hole.">Test 6. An air bubble sits in every hole, and copper can’t grow through air.</figure>
+<figure src="plating-temperature.svg" alt="Bar chart of bath temperature: tests 5 to 7 failed at 11, 24 and 27 degrees, test 8 failed at 61, and tests 9 and 10 were good at 64 and 69.">Warmth helped, but test 8 shows it isn’t enough alone.</figure>
+<p>Notice that we often changed two or three things at once. So I can’t say exactly how much each one mattered. Change <strong>one thing at a time</strong>, and you learn something from every failure.</p>
+<figure src="plating-good-holes.webp" alt="Close-ups of drilled holes with an even coating of copper on their inside walls.">Test 10. Copper all the way around, and every hole conducts.</figure>
+<h2>How much current?</h2>
+<p>It depends on the area, and both sides count. Our board came to 10 square inches in total.</p>
+<ol><li>Turn it into square feet: 10 ÷ 144 = 0.069.</li><li>Multiply by the current for each square foot. We chose 18 A.</li><li>0.069 × 18 = <strong>1.25 A</strong>.</li></ol>
+<p>Too much and the copper comes out rough and burnt. Too little and it takes all day.</p>
+<h2>How long?</h2>
+<p>One thousandth of an inch of copper takes 1080 amp-minutes for each square foot. I checked that against basic chemistry and it holds.</p>
+<p>So 0.65 thousandths at 18 A takes 0.65 × 1080 ÷ 18 = <strong>39 minutes</strong>. We ran for 20. The table shows we used 2 A and not 1.25, which makes up some of it, for about half a thousandth. It conducted, but it is thinner than we planned. <a href="/pcb-through-hole-plating-current-time/">Work out your own here</a>.</p>
+<h2>Safety</h2>
+<ul><li><strong>Mains heaters in a tank of conductive liquid must be on a GFCI.</strong> A power bar isn’t enough.</li><li><strong>Add acid to water.</strong> Never water to acid.</li><li>Goggles, gloves and moving air. Read the safety sheet first.</li><li>Keep a neutralizer within reach.</li><li><strong>Never pour it down the drain.</strong> Copper solution is hazardous waste. Take it to a depot.</li></ul>
+<h2>What the original report got wrong</h2>
+<ul><li><strong>It gives the plating thickness in millimetres.</strong> The formula uses thousandths of an inch. In millimetres it would take about 25 hours.</li><li><strong>It puts the steps in the wrong order.</strong> Copper goes in the holes first. Then tin covers what you want to keep, and then you etch.</li><li><strong>It gives three different pH targets:</strong> 3.8 to 4.2 in the text, 6.2 in the table, and 5.5 to 6.5 in the slides. Acid copper baths are normally far more acidic than any of those. Follow the supplier’s sheet.</li><li><strong>It names two different etching chemicals</strong> for the same tests.</li><li><strong>It disagrees with itself on test 3.</strong> The table passes it. The text describes pitting in the copper.</li></ul>
+<h2>Sources</h2>
+<ul><li>Test results and photos are from the original report below. Current, time and thickness are recalculated.</li></ul>
