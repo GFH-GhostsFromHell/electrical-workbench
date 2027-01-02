@@ -609,3 +609,9 @@ A new tool gives the full installation procedure for the connection picked: eigh
 ### 2027-01-02: Windows 0.8.46 candidate and the next TestFlight build
 - `release/windows-0.8.46`, on top of `fix/one-line-split-switch-wire-size` (#341): version and notes only. New since 0.8.45: #328, #334, #336, #338, #340 and #341. **It carries the one-line wire size corrections**, so the release notes ask people to check saved drawings. Not published; it needs the owner's approval.
 - `feature/ios-take-main-0102`: the same commit into `release/ios-remaining-tools`. Not uploaded; TestFlight needs the owner's approval.
+
+### 2027-01-02: Windows 0.8.46 published and TestFlight build 1035 uploaded
+- [x] Website and Google Play internal testing have #341 and #342 (`256bb2bc`).
+- [x] Windows 0.8.46 is published (`windows-v0.8.46`, run 53286298002) from `840ee5bb`. The published 0.8.45 updated itself to it on x64 and ARM64 (run 53286349077). Its notes ask people to check saved one-line drawings.
+- [x] TestFlight build 1035 was uploaded from `b176bf00` (#343, run 53285320067). Apple processes it before testers see it. Not submitted to the App Store. It also fixes sending a lighting layout or counted plan symbols to the Panel Designer, which did nothing in build 1034.
+- [ ] Check the one-line wire sizes against the licensed Code, and try both releases on a real iPhone and Windows tablet.
