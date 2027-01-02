@@ -1,0 +1,29 @@
+title: From the pole to the plug: following the power into one rural house
+excerpt: I walked the line from the road to the panel. Here is what each part does, and why 1155 amps of breakers is fine on a 200 amp main.
+paper: My original Georgian College assignment for Power Quality and Distribution (ELEC 3006), June 2020. Original title: Residential Distribution and Panel Survey.
+
+<h2>The short answer</h2>
+<p>Power reaches this house at 7200 V. A transformer on a pole drops it to 120 and 240 V. It goes underground to the meter, and then to a 200 A panel. Each step has its own protection.</p>
+<h2>On the pole</h2>
+<figure src="house-transformer-pole.webp" alt="A wooden pole in the trees with a transformer. Labels point to the strain insulator, hot clamp, surge arrester, fuse cutout and primary inputs.">The transformer that feeds the house. The labels are mine.</figure>
+<ul><li><strong>Fuse cutout:</strong> a fuse on a hinge. When it blows it swings down, so a crew can see it from the road.</li><li><strong>Surge arrester:</strong> sends lightning to ground before it reaches the transformer.</li><li><strong>Hot clamp:</strong> connects to the live line, and can be removed with a long insulated stick.</li><li><strong>One bushing on top:</strong> the other end of the winding is connected to the neutral and ground.</li></ul>
+<p><strong>Stay away from all of it.</strong> At this voltage you don’t have to touch a wire to be killed. In Ontario, even trimming trees near a line like this is a job for trained crews or the utility, even when you own the pole.</p>
+<h2>Why there are three wires to the house</h2>
+<p>The output winding has a connection in the middle. That is the neutral. From either end to the middle is 120 V. From end to end is 240. So lights and outlets get 120, and the dryer and range get 240.</p>
+<h2>The panel</h2>
+<figure src="house-main-panel.webp" alt="Two photos of a 200 amp breaker panel: closed, with many cables entering both sides, and with the cover off showing two rows of breakers.">60 spaces, feeding two smaller panels as well. Taking the cover off exposes live parts, even with the main turned off.</figure>
+<h2>How can 1155 amps of breakers sit on a 200 amp main?</h2>
+<figure src="house-breaker-total.svg" alt="Bar chart: breakers on leg A total 595 amps, on leg B 560, the main breaker is 200, and the transformer supplies about 104.">Added up from the panel.</figure>
+<p>Because they are never all used at once. A breaker’s number is a <strong>limit</strong>, not what the circuit is using. Most circuits carry an amp or two, and many carry nothing. That is normal, and it is how every house is built.</p>
+<p>The main breaker looks after the total. If the house ever does ask for too much, it trips.</p>
+<p>Look at the last bar too. A 25 kVA transformer is good for 25 000 ÷ 240 = 104 A. That is less than the main breaker. Utilities size them this way on purpose, because a transformer can carry a short overload and cool off later.</p>
+<h2>Reading your own meter</h2>
+<p>My smart meter shows a little moving dash that copies the old spinning disc. Time one full trip across. Then:</p>
+<p>kW = 3.6 × the Kh number on the meter ÷ seconds</p>
+<p>Mine was 3.6 × 7.2 ÷ 8.4 = <strong>3.1 kW</strong>. Turn one thing on, time it again, and the difference is what that thing uses.</p>
+<h2>Making a panel schedule</h2>
+<ol><li>Turn on a light or plug in a radio on each circuit.</li><li>Have someone switch breakers one at a time and call out.</li><li>Write what each one feeds. “Bedroom” isn’t enough. Which one?</li><li>Mark the GFCI and arc-fault breakers, and press their test buttons.</li><li>Tape the list inside the door, with the date.</li></ol>
+<h2>What the original report got wrong</h2>
+<ul><li><strong>It calls it a “25 kV” transformer.</strong> The 25 is kVA, which is its size. The voltage is 7200.</li><li><strong>It said the secondary has more windings.</strong> A step-down transformer has fewer.</li><li><strong>It explained the breaker total by the 80% loading rule.</strong> That is a different thing. The reason is that loads don’t all run together.</li><li><strong>It added the two legs to get 1155 A.</strong> A 240 V load uses both legs at once, so look at each leg by itself.</li><li><strong>It quoted an American code</strong> for surge protection. This house is in Ontario.</li></ul>
+<h2>Sources</h2>
+<ul><li>Readings and photos are from the original survey below. Transformer current and meter demand are recalculated.</li></ul>

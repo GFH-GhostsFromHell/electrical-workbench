@@ -1,0 +1,28 @@
+title: How radar works, and where electricians run into it
+excerpt: Shout, and time the echo. The same trick measures tank levels, opens doors and catches speeders.
+paper: My original Georgian College paper for Physical Science, April 2018. Original title: The Physical Science of Radar Signals Processing.
+
+<h2>The short answer</h2>
+<p>Radar sends out a short burst of radio waves and listens for the echo. The time tells you how <strong>far</strong>. A change in pitch tells you how <strong>fast</strong>.</p>
+<h2>Distance</h2>
+<figure src="radar-echo.svg" alt="A pulse takes 34 microseconds to reach a target and its echo takes 34 to return. That is 10.3 kilometres.">The example in the paper.</figure>
+<p>Radio waves travel at the speed of light, 300 000 km a second. The pulse goes there <em>and back</em>, so divide by two:</p>
+<p>Distance = 300 000 × time ÷ 2</p>
+<p>An echo after 68.5 millionths of a second means 10.3 km. For a tank 3 metres deep, the echo is back in 20 <em>billionths</em> of a second. That is why those sensors need clever electronics.</p>
+<h2>Speed</h2>
+<p>You know this one from sirens. Coming toward you, the pitch is higher. Going away, it is lower. That is the Doppler effect.</p>
+<p>A 24.15 GHz speed gun aimed at a car doing 100 km/h gets back an echo that is 4470 Hz higher. Count the difference and you have the speed.</p>
+<p>Notice the gun only sees the part of the motion that is <strong>toward</strong> it. Aim from an angle and it reads low.</p>
+<h2>Why range is so hard</h2>
+<figure src="radar-power-range.svg" alt="Bar chart: to double the range, radar needs 16 times the power.">It spreads out going there, and spreads out again coming back.</figure>
+<p>So doubling the power only gives you 19% more range. A bigger antenna works better than a bigger transmitter.</p>
+<h2>Where you will find it at work</h2>
+<ul><li><strong>Tank level.</strong> A sensor on top, with nothing touching the product. It works through steam and dust that fool ultrasonic ones. <a href="/differential-pressure-level-transmitter/">Compare it with a pressure type</a>.</li><li><strong>Door openers</strong> and motion lights.</li><li><strong>Traffic signals</strong> that see cars without wires in the road.</li><li><strong>Machine safety.</strong> Newer sensors can see a person standing still, through dust.</li></ul>
+<p>Mounting tips:</p>
+<ul><li>Keep level sensors away from the wall and the fill pipe. They see those too.</li><li>Motion sensors see through drywall, glass and ceiling tiles. Turn the range down.</li><li>A fan or a swinging sign can set one off all night.</li><li>Metal reflects it. Foam and dry wood hardly do.</li></ul>
+<h2>Near a big antenna</h2>
+<p><strong>Stay out of the beam of a working radar or radio antenna.</strong> At high power it can burn you, and you won’t feel it in time. Get it locked out like any other source of energy. Small level and motion sensors are far too weak to hurt anyone.</p>
+<h2>What the original report got wrong</h2>
+<ul><li><strong>It called radio waves longitudinal, like sound.</strong> They are transverse. They don’t need air, so they work in space.</li><li><strong>It explained the echo with Newton’s third law.</strong> The echo is simply a reflection, like light from a mirror.</li><li><strong>It gives 2 GHz as 7.5 cm.</strong> 300 000 000 ÷ 2 000 000 000 is 0.15 m, or 15 cm.</li><li><strong>It gives the same range as 0.14 metres and as 5.5 nautical miles.</strong> The second is right, and is the 10.3 km above.</li><li><strong>It said continuous radar is the stealthy kind.</strong> It is transmitting all the time. The quiet kind is passive, which only listens.</li></ul>
+<h2>Sources</h2>
+<ul><li>The range example is from the original paper below. The other figures are calculated here.</li></ul>

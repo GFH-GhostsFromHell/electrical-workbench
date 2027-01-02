@@ -1,0 +1,26 @@
+title: Four kinds of electrical drawing, and which one to grab
+excerpt: The one-line, the schematic, the connection diagram and the block diagram each answer a different question.
+paper: My original Georgian College CAD Electrical drawings, 2018. Original title: CAD Electrical Drawings.
+
+<h2>The short answer</h2>
+<table><thead><tr><th>Your question</th><th>The drawing</th></tr></thead><tbody><tr><td>Where does this get its power?</td><td>One-line</td></tr><tr><td>Why won’t it start?</td><td>Schematic</td></tr><tr><td>Which screw does this wire go on?</td><td>Connection diagram</td></tr><tr><td>What are the main pieces?</td><td>Block diagram</td></tr></tbody></table>
+<h2>The one-line</h2>
+<figure src="one-line-example.webp" alt="One-line diagram: a 750 volt supply and 1600 amp main breaker feed a bus with three branches: a motor control centre, a 1000 kVA transformer and a substation.">From the set below. One line stands for all three phases.</figure>
+<p>Read it from the top, like water running downhill. Supply, main breaker, bus, then three branches. Follow one branch and you know what to lock out to work on it.</p>
+<ul><li><strong>Chevrons</strong> ( » ) mean the breaker pulls out.</li><li><strong>A half loop</strong> with 1600/5A is a current transformer for the meter.</li><li><strong>A triangle and a Y</strong> mean a <a href="/delta-wye-transformer/">delta-wye transformer</a>.</li><li><strong>A number in a circle</strong> is a motor and its horsepower.</li></ul>
+<h2>Checking a drawing while you read it</h2>
+<p>Numbers on a drawing should agree with each other. These two are worth a look:</p>
+<ul><li><strong>The transformer.</strong> 1000 kVA at 750 V is 1 000 000 ÷ (1.73 × 750) = 770 A. It is on a 1200 A breaker. That makes sense.</li><li><strong>The main.</strong> The breaker is 1600 A, but its current transformer is 1000/5. At full load it would put out 8 A into a 5 A meter. The branch below uses 1600/5. One of them is probably wrong.</li></ul>
+<p>That is a classroom drawing. But on a real job, finding that before the order goes in saves weeks.</p>
+<h2>The schematic</h2>
+<p>This is the ladder. It shows how the circuit <strong>thinks</strong>, and it ignores where things are. A starter’s coil may be on line 12 and its contacts on lines 14, 31 and 47. Small numbers in the margin tell you where to look. Use this one to find a fault. <a href="/two-and-three-wire-control/">Here is how to read one</a>.</p>
+<h2>The connection diagram</h2>
+<p>This shows things where they really are, with terminal numbers. It looks like spaghetti and is hard to follow. But it is the one you want with a screwdriver in your hand.</p>
+<h2>The block diagram</h2>
+<p>The set has one of an Arduino. Boxes and arrows, no wiring. It is for understanding a system in two minutes.</p>
+<h2>Habits that help</h2>
+<ol><li>Check the revision and date. An old drawing is worse than none.</li><li>Look for the symbol list. Not everyone uses the same ones.</li><li>Start with the one-line, then go to the schematic.</li><li>If the panel doesn’t match, believe the panel. Then mark up the drawing in red.</li><li><strong>Never treat a drawing as proof that something is dead.</strong> Test it.</li></ol>
+<h2>What is missing from the originals</h2>
+<ul><li><strong>Any explanation.</strong> They are seven drawings with no text.</li><li><strong>Fault levels.</strong> The one-line doesn’t give any, and you need them to choose equipment.</li><li><strong>The mismatch on the main,</strong> as above.</li></ul>
+<h2>Sources</h2>
+<ul><li>The drawing is from the original set below. The checks are my own.</li></ul>

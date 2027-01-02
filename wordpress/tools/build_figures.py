@@ -587,7 +587,44 @@ def protection():
     chart("temperature-sensor-error", "How far off, in degrees", [("Thermocouple", AMBER, [(a, v * 10 - a) for a, v in zip(T, TC)]), ("RTD", BLUE, [(a, v * 10 - a) for a, v in zip(T, RT)])], "Thermometer (\u00b0C)", "\u00b0C off", [0, 20, 40, 60, 80, 100], [-8, -6, -4, -2, 0, 2, 4, 6])
 
 
+def arrow(x1, y1, x2, y2, c=INK):
+    import math
+    a = math.atan2(y2 - y1, x2 - x1)
+    pts = [(x2, y2)] + [(x2 - 15 * math.cos(a + d), y2 - 15 * math.sin(a + d)) for d in (.45, -.45)]
+    return line(x1, y1, x2, y2, c, 4) + '<polygon points="' + " ".join(f"{x:.1f},{y:.1f}" for x, y in pts) + f'" fill="{c}"/>'
+
+
+def projects():
+    """House survey, processor, elevator, plating, radar, network and map posts."""
+    G = "#66788a"
+    bars("house-breaker-total", "Breakers against the main", [("Breakers on leg A", 595), ("Breakers on leg B", 560), ("Main breaker", 200, AMBER), ("25 kVA transformer", 104, G)], " A", digits=0, label_w=230)
+    b = [t(24, 40, "A processor you can follow with a finger", 27, weight=700)] + box(20, 90, 172, 84, "4 inputs", "registers 1 to 4", G) + box(250, 90, 190, 84, "2 selectors", "pick any register") + box(504, 90, 196, 84, "2 CPU registers", "hold A and B") + box(516, 250, 180, 84, "ALU", "does the math", AMBER) + box(250, 250, 190, 84, "Router", "picks the output", PURPLE) + box(20, 250, 172, 84, "4 outputs", "registers 5 to 8", G)
+    b += [arrow(192, 132, 248, 132), arrow(440, 132, 502, 132), arrow(606, 174, 606, 248), arrow(516, 292, 442, 292), arrow(250, 292, 194, 292), arrow(150, 250, 300, 178, G), t(290, 226, "results can go around again", 20, "start", G)]
+    svg("four-bit-processor", 364, b, "Inputs go to two selectors, then two CPU registers, then the ALU, then a router and the output registers. Results can loop back to the selectors.")
+    bars("elevator-order", "Floors travelled for the same calls", [("In order of request", 4, AMBER), ("In one sweep", 3)], "", digits=0, label_w=220)
+    bars("plating-temperature", "Bath temperature in each plating test", [("Test 5: failed", 11, AMBER), ("Test 6: failed", 24, AMBER), ("Test 7: failed", 27, AMBER), ("Test 8: failed", 61, AMBER), ("Test 9: good", 64), ("Test 10: good", 69)], " \u00b0C", digits=0, label_w=200)
+    b = [t(24, 40, "Time the echo, and you have the distance", 27, weight=700)] + box(30, 120, 130, 90, "Radar", "", "#66788a") + box(570, 120, 120, 90, "Target", "", AMBER)
+    b += [arrow(164, 142, 564, 142, BLUE), arrow(566, 190, 168, 190, AMBER), t(365, 128, "out: 34 \u00b5s", 23, "middle", BLUE, 700), t(365, 222, "echo back: 34 \u00b5s", 23, "middle", AMBER, 700), t(365, 266, "68.5 \u00b5s in total, so 10.3 km away", 23, "middle", weight=600)]
+    svg("radar-echo", 292, b, "A pulse takes 34 microseconds to reach a target and its echo takes 34 to return. That is 10.3 kilometres.")
+    bars("radar-power-range", "To double the range", [("Power needed now", 1), ("Power for twice as far", 16, AMBER)], " times", digits=0, label_w=265)
+    b = [t(24, 40, "Two paths to every station", 27, weight=700)] + box(270, 70, 180, 74, "Control room", "", G) + box(90, 200, 180, 74, "North hub") + box(450, 200, 180, 74, "South hub")
+    b += [line(320, 144, 180, 200, BLUE, 5), line(400, 144, 540, 200, BLUE, 5), line(340, 144, 220, 200, AMBER, 4, 'stroke-dasharray="9 7"'), line(380, 144, 500, 200, AMBER, 4, 'stroke-dasharray="9 7"')]
+    for x, hub in ((70, 180), (210, 180), (400, 540), (540, 540), (680, 540)):
+        b += [line(hub, 274, x if x < 680 else 660, 330, INK, 3), f'<rect x="{(x if x < 680 else 660) - 48}" y="330" width="96" height="56" rx="8" fill="#fff" stroke="{INK}" stroke-width="3"/>', t(x if x < 680 else 660, 365, "Station", 20, "middle", weight=600)]
+    b += [line(40, 420, 90, 420, BLUE, 5), t(100, 427, "Radio", 21, "start"), line(220, 420, 270, 420, AMBER, 4, 'stroke-dasharray="9 7"'), t(280, 427, "Cellular backup. A firewall at every box.", 21, "start")]
+    svg("substation-network", 448, b, "A control room reaches a north hub and a south hub by radio, with a cellular backup. The hubs connect to two and three stations.")
+    b = [t(24, 40, "What a PLC does, over and over", 27, weight=700)] + box(30, 96, 180, 90, "1. Read", "every input") + box(270, 96, 180, 90, "2. Think", "run the program", AMBER) + box(510, 96, 180, 90, "3. Write", "every output", PURPLE)
+    b += [arrow(210, 141, 268, 141), arrow(450, 141, 508, 141), line(600, 186, 600, 236, INK, 4), line(600, 236, 120, 236, INK, 4), arrow(120, 236, 120, 190), t(360, 268, "then start again, many times a second", 21, "middle")]
+    svg("plc-scan", 292, b, "Three steps in a loop: read every input, run the program, write every output, and start again")
+    b = [t(24, 40, "One map, many layers", 27, weight=700)]
+    for i, (lab, c) in enumerate((("Outages and customers", "#c0392b"), ("Poles, wires and transformers", AMBER), ("Houses and lots", PURPLE), ("Roads", BLUE), ("The ground", "#2f8f4e"))):
+        y = 76 + i * 62
+        b += [f'<polygon points="90,{y + 44} 150,{y} 350,{y} 290,{y + 44}" fill="{c}" fill-opacity=".28" stroke="{c}" stroke-width="3"/>', t(376, y + 30, lab, 23, "start", weight=600)]
+    svg("gis-layers", 402, b, "Five stacked layers: outages and customers, poles and wires, houses and lots, roads, and the ground")
+
+
 def main():
+    projects()
     protection()
     power_quality()
     circuits()

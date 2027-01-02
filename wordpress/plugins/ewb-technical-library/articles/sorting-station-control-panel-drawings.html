@@ -1,0 +1,29 @@
+title: Laying out a control panel: what goes where, and why
+excerpt: Drives, servos, a PLC and 24 volts in one cabinet. A student design, and what I would change now.
+paper: My original Georgian College drawings for a Systems Integration project, made with two classmates. Original title: Sorting Station Control Panel Drawings.
+
+<h2>The short answer</h2>
+<p>A good panel keeps power away from signals, lets heat out, and leaves room for the next person. Most trouble with a finished panel was decided on the drawing.</p>
+<h2>The machine</h2>
+<p>It sorts packages. Two conveyors run on variable speed drives. Three flaps, moved by servo motors, push each package down the right chute. A camera reads the package and a PLC decides.</p>
+<h2>The layout</h2>
+<figure src="sorting-panel-layout.webp" alt="Drawing of a two-door cabinet interior. Each side has five rows: fuses and the disconnect at the top, then power supplies, then the PLC on the left with servo and variable speed drives on the right, then contactors, then terminals.">Two sides, five rows each, with wireway between them.</figure>
+<p>What works here:</p>
+<ul><li><strong>Power comes in at the top</strong> and goes straight to the disconnect and fuses.</li><li><strong>The PLC is on the left,</strong> and the drives are on the right. That is the most important choice in the drawing.</li><li><strong>Terminals are at the bottom,</strong> where the field cables come in.</li><li><strong>There is wireway on every side</strong> of every row.</li></ul>
+<p>What I would change:</p>
+<ul><li><strong>Drives make the most heat.</strong> They should have clear space above and below, and nothing delicate over them.</li><li><strong>Leave spare rail.</strong> About a quarter is a good target. Some of these rows are full.</li><li><strong>Keep a separate wireway for 24 V.</strong> Where it has to cross power, cross at a right angle.</li></ul>
+<h2>The network</h2>
+<figure src="sorting-network.webp" alt="Network drawing: the touch screen, three servos, PLC, camera and two drives each have their own cable to one network switch.">Every device has its own cable to the switch.</figure>
+<p>This is called a star. Unplug one and the others keep going. It also has a port on the outside of the cabinet, so you can connect a laptop <strong>without opening a live panel</strong>. Always ask for that.</p>
+<h2>Sizing the 24 volt supply</h2>
+<p>The label on the drawing says “24 VDC, 5 A, 480 W.” Those can’t all be true. 24 × 5 is <strong>120 W</strong>. And 480 W would be 20 A. Before you order, add up what it really feeds:</p>
+<table><thead><tr><th>Load</th><th>A reasonable guess</th></tr></thead><tbody><tr><td>PLC and its cards</td><td>1 A</td></tr><tr><td>Touch screen</td><td>0.7 A</td></tr><tr><td>Camera and its light</td><td>1.5 A</td></tr><tr><td>Sensors and relays</td><td>1 A</td></tr></tbody></table>
+<p>That is 4.2 A. A 5 A supply would work with almost nothing to spare. I would choose 10. These are my own round numbers, so use the data sheets.</p>
+<h2>Wire numbers that help</h2>
+<p>On these drawings, the wire number comes from the line where it starts. Wire 02151 is on sheet 2, line 15. Find a loose wire in the field and you know which page to open. Do this on every job.</p>
+<h2>Before you send a panel out</h2>
+<ol><li>Tug every wire.</li><li>Ring out every wire against the drawing.</li><li>Check the power for shorts before you apply any.</li><li>Power up one fuse at a time.</li><li>Check the emergency stop first, before anything moves.</li><li>Mark the drawing with what you changed.</li></ol>
+<h2>What is wrong in the originals</h2>
+<ul><li><strong>The 24 V supply label,</strong> as above.</li><li><strong>Dimensions to four decimals.</strong> 12.6381 inches is no use to someone with a tape measure. Round it.</li><li><strong>No list of parts or heat calculation</strong> in this set.</li><li><strong>No emergency stop circuit</strong> that I can find. A machine with servos needs one, wired so that it cuts power by itself.</li></ul>
+<h2>Sources</h2>
+<ul><li>The drawings are from the original set below. The load estimates are mine.</li></ul>

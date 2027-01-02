@@ -1,0 +1,25 @@
+title: We built a 4-bit processor from logic gates. Here is how it thinks.
+excerpt: Ten registers, eight operations and one button for a clock. It is the same idea as the chip in every PLC.
+paper: My original Georgian College report for Intro to Microprocessors (COMP 2123), October 2019, written with a partner. Original title: Project 1.
+
+<h2>The short answer</h2>
+<p>A processor moves numbers between small storage boxes and does simple math on them. That is all. Ours did it in a circuit simulator, one step each time we pressed the clock.</p>
+<h2>The parts</h2>
+<figure src="four-bit-processor.svg" alt="Inputs go to two selectors, then two CPU registers, then the ALU, then a router and the output registers. Results can loop back.">Everything goes around this loop.</figure>
+<ul><li><strong>Register:</strong> holds one 4-bit number, from 0 to 15. We had ten.</li><li><strong>Selector:</strong> three switches choose one of eight registers. Three switches give 2 × 2 × 2 = 8 choices.</li><li><strong>ALU:</strong> the arithmetic unit. Three more switches choose one of eight jobs.</li><li><strong>Router:</strong> sends the answer to one of four output registers.</li><li><strong>Clock:</strong> nothing is saved until it ticks. That keeps every part in step.</li></ul>
+<h2>Adding 6 and 3</h2>
+<ol><li>Set the input switches to 0110, which is 6, and 0011, which is 3. Clock. They are stored in registers 1 and 2.</li><li>Set the selectors to registers 1 and 2. Clock. The CPU registers now hold 6 and 3.</li><li>Set the ALU to add. It shows 1001, which is 9, right away.</li><li>Set the router to register 5. Clock. The 9 is saved.</li><li>Want to use it again? Point a selector at register 5.</li></ol>
+<p>That is four actions and three ticks for one sum. A real chip does the same thing. It just does it millions of times a second, and the switches are set by a <strong>program</strong> and not by your fingers.</p>
+<h2>The eight jobs</h2>
+<p>Pass, AND, OR, NOT, add, subtract, add one, take away one. It is enough. Multiplying is repeated adding. Comparing is subtracting and looking for zero.</p>
+<p>What happens at 15 + 1? There is no room for 16 in four bits, so you get 0, and an <strong>overflow</strong> light. PLCs do this too. A counter that is suddenly negative has usually overflowed.</p>
+<h2>Why this helps with PLCs</h2>
+<ul><li>The AND and OR here are your series and parallel contacts.</li><li>Inputs are read, worked on, then written out, <a href="/zen-and-the-art-of-plc-programming/">just like a PLC scan</a>.</li><li>A tag’s size matters. Put a big number in a small one and it overflows.</li></ul>
+<h2>The comparison, corrected</h2>
+<p>The report compared ours with two real ones. Most of its numbers were off:</p>
+<table><thead><tr><th></th><th>Ours</th><th>ATmega328P</th><th>Apollo computer</th></tr></thead><tbody><tr><td>Memory</td><td>40 bits</td><td>2 KB</td><td>2048 words</td></tr><tr><td>Clock</td><td>A button</td><td>Up to 20 MHz</td><td>About 1 MHz</td></tr><tr><td>Power</td><td>Simulated</td><td>Under 1 mW idling along</td><td>55 W</td></tr></tbody></table>
+<p>The ATmega328P is the chip on an Arduino Uno. The Apollo one went to the moon.</p>
+<h2>What the original report got wrong</h2>
+<ul><li><strong>It gave the Apollo computer a 1.3 GHz clock.</strong> That is over a thousand times too fast. It was about 1 MHz.</li><li><strong>It said the ATmega has 8 functions.</strong> It has 131 instructions.</li><li><strong>It said the ATmega uses 5 watts.</strong> At 1 MHz and 1.8 V it is a fraction of a milliwatt.</li><li><strong>It said ours has “4 bit RAM.”</strong> Ten registers of four bits is 40.</li><li><strong>It claimed low power and a weight of 1 lb</strong> for a circuit that only existed on a screen.</li></ul>
+<h2>Sources</h2>
+<ul><li>The design is from the original report below.</li><li><a href="https://tmurphy.physics.ucsd.edu/phys124/labs/doc/ATMega-short-DS.pdf">ATmega328P datasheet summary</a></li><li>The Apollo figures are the commonly published ones.</li></ul>
