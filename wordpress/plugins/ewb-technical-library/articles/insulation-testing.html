@@ -1,0 +1,25 @@
+title: Testing insulation three ways: megger, voltmeter and ammeter
+excerpt: The megger said 2700 megohms. The ammeter said 10. Here is why only one of those is right, and how to read the results.
+paper: My original Georgian College report for Progressive Electrical Maintenance (ELEC 1002), October 2019, written with two lab partners. Original title: Insulation Testing.
+
+<h2>The short answer</h2>
+<p>Use a megohmmeter, often called a megger. It puts a high DC voltage on the insulation and measures the tiny current that leaks through. An ordinary meter can’t do this well, because the current is too small for it to see.</p>
+<h2>What we measured</h2>
+<p>This was a pole-top transformer. We tested the high side at 5000 V and the low side at 500 V.</p>
+<figure src="insulation-readings.svg" alt="Bar chart in megohms: minimum for 7.2 kV is 8, low side to ground 350, high side to low side 2700, high side to ground 2890.">Higher is better.</figure>
+<p>The lab’s rule of thumb is <strong>1 MΩ per kV, plus 1 MΩ</strong>. The report says “7200KVA” on page 2. That is far too big for a pole-top unit, so I read it as 7200 V. That needs 8.2 MΩ, and it had over 2600.</p>
+<h2>The voltmeter method, worked again</h2>
+<figure src="voltmeter-insulation-method.svg" alt="Circuit: 100 volt DC supply, voltmeter of about 11 megohms and insulation of about 2200 megohms in series. The meter reads 0.5 volts.">The meter and the insulation share the 100 V.</figure>
+<p>Put a voltmeter in series with the insulation. They split the supply voltage in proportion to their ohms. The meter read 0.5 V, so the insulation had 99.5, which is 199 times as much. That makes the insulation 199 times the meter’s own resistance.</p>
+<p>The report lists 11.13 MΩ as the answer. I think that was the <strong>meter’s</strong> resistance. Most digital meters are close to that, and the handout has you measure it first. If so, the insulation is 199 × 11.13 = <strong>2200 MΩ</strong>, which is close to what the megger said.</p>
+<h2>Why the ammeter failed</h2>
+<p>100 V across 2700 MΩ pushes 0.04 µA. The meter showed 1 µA. It was most likely sitting at the bottom of its range, where the last digit means nothing. At best it tells you the insulation is above 100 MΩ.</p>
+<h2>Reading a result properly</h2>
+<ul><li><strong>One number isn’t enough.</strong> Compare it with the last test. A drop from 2000 to 200 MΩ passes the rule and is still bad news.</li><li><strong>Write down the temperature.</strong> Every 10 °C hotter cuts insulation resistance about in half.</li><li><strong>Time it.</strong> Read at one minute, every time. On large equipment, also take a <a href="/dielectric-absorption-test/">ten-minute reading</a>.</li></ul>
+<p>Try this question from the lab: a 500 kVA transformer with a 2 A secondary reads 200 MΩ at 60 °C. Is it fit for service? If it is single phase, that is 250 kV, so it needs 251 MΩ. On the raw number, it fails. Corrected to 40 °C, it is about 800 and it passes.</p>
+<h2>Before you press the button</h2>
+<ol><li>Isolate it, lock it out, and prove it is dead.</li><li>Disconnect anything electronic. 500 V will destroy it.</li><li>Keep people away from the far end of the cable or winding.</li><li>Ground the windings you aren’t testing.</li><li>When you finish, <strong>discharge it</strong> for at least as long as you tested. Large windings can hold a dangerous charge.</li></ol>
+<h2>What the original report got wrong</h2>
+<ul><li><strong>The voltmeter result is missing its last step,</strong> as above.</li><li><strong>The ammeter math is off by ten.</strong> 100 V ÷ 0.000001 A is 100 MΩ, not 10.</li><li><strong>It said any reading in megohms means fit for service.</strong> It depends on the voltage rating and the temperature.</li><li><strong>It gave the minimum in ohms.</strong> It is in megohms.</li><li><strong>It didn’t record the temperature.</strong></li></ul>
+<h2>Sources</h2>
+<ul><li>Readings are from the original report below. The rule of thumb, the temperature rule and the practice question are from the Georgian College lab handout.</li></ul>

@@ -1,0 +1,24 @@
+title: Testing overcurrent relays: two relays, two very different curves
+excerpt: At 6 amps one relay tripped in 2 seconds and the other took 10. At 10 amps the slow one was nearly instant.
+paper: My original Georgian College report for Progressive Electrical Maintenance (ELEC 1002), November 2019, written with two lab partners. Original title: Overcurrent Relay Testing.
+
+<h2>The short answer</h2>
+<p>An overcurrent relay trips faster as the current rises. Testing one means injecting a known current, timing it, and comparing with the curve it is supposed to follow. If you don’t know the settings, you have a graph and not a test result.</p>
+<h2>What we measured</h2>
+<figure src="relay-trip-curves.svg" alt="Line chart. The electronic relay goes from 3.7 seconds at 4.5 amps to 1 second at 9. The electromechanical relay goes from 10.4 seconds at 6 amps to 0.2 at 10.5. They cross near 8.5 amps.">Read from the graph in the report, so these are close and not exact.</figure>
+<table><thead><tr><th>Current</th><th>Electronic</th><th>Electromechanical</th></tr></thead><tbody><tr><td>6.5 A</td><td>1.6 s</td><td>8 s</td></tr><tr><td>7.5 A</td><td>1.35 s</td><td>3.7 s</td></tr><tr><td>8.5 A</td><td>1.1 s</td><td>1.1 s</td></tr><tr><td>9.0 A</td><td>1.0 s</td><td>0.6 s</td></tr></tbody></table>
+<h2>Why the crossing matters</h2>
+<p>Say these two were in series, and the faster one is meant to be closer to the load. At 7 A the electronic relay goes first. At 9 A the other one does. So on a big fault, the <strong>wrong breaker opens</strong> and takes out more of the building than it should.</p>
+<p>That is what a coordination study looks for. Curves that belong together shouldn’t cross. There should also be a gap between them, often about 0.3 seconds, for the breaker to open.</p>
+<h2>How they work</h2>
+<ul><li><strong>Electromechanical:</strong> current turns a metal disc against a spring. More current turns it faster. It needs cleaning, and it drifts.</li><li><strong>Electronic:</strong> it samples the current and calculates the time. It is more repeatable, but it needs a power supply. Ours had to be fed separately.</li></ul>
+<p>The flat part of the orange line, at 0.2 s, is either the fastest the disc can turn or a separate instant trip. The report doesn’t say which.</p>
+<h2>How to make it a real test</h2>
+<ol><li>Write down the pickup setting, the time dial and the curve type <strong>before</strong> you touch anything.</li><li>Find the pickup: raise the current slowly until the relay just starts.</li><li>Time it at 2, 3 and 5 times pickup.</li><li>Work out the expected time from the maker’s curve, and compare.</li><li>Test the instant trip by itself.</li><li>Let a disc relay reset fully between shots, or the next time will be short.</li><li>Put the settings back and check them.</li></ol>
+<h2>The danger on a live panel</h2>
+<p><strong>Never open the secondary of a current transformer that is carrying current.</strong> It can make thousands of volts. Short it at the test block first. <a href="/current-transformer-testing/">More on that here</a>.</p>
+<p>And block the trip output before you inject, unless you want the breaker to open.</p>
+<h2>What the original report got wrong</h2>
+<ul><li><strong>It has no settings or expected times,</strong> so there is no way to say whether either relay passed.</li><li><strong>The objective is from another lab.</strong> It talks about insulation on a transformer.</li><li><strong>It has a graph with no table,</strong> so the exact readings are lost.</li><li><strong>The model names are mixed up.</strong> They are CDG and MCGG, as on the graph.</li><li><strong>It says the operator selects the relay.</strong> An engineer sets these from a coordination study. Changing one in the field can undo the whole scheme.</li></ul>
+<h2>Sources</h2>
+<ul><li>Times are read from the graph in the original report below.</li></ul>

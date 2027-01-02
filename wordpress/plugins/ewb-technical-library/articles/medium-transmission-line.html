@@ -1,0 +1,26 @@
+title: 120 volts in, 176 out: what a long line does to voltage
+excerpt: The same line gave 59 V with one load and 176 V with another. Capacitors can push the far end dangerously high.
+paper: My original Georgian College report for Power Transmission and Distribution 2 (ELEC 3009), November 2020. Original title: Medium Transmission Line.
+
+<h2>The short answer</h2>
+<p>A long line is mostly a coil. Loads that lag, like motors, pull the far-end voltage down hard. Capacitors push it <strong>up</strong>, and it can go well past the voltage you sent.</p>
+<h2>What we got</h2>
+<p>This was a simulation: 120 V into a line with 9 Ω of resistance and 60 Ω of reactance. We only changed the load.</p>
+<figure src="line-receiving-voltage.svg" alt="Bar chart of volts at the far end for 120 volts sent: no load 122, resistor 78, coil 59, resistor and coil 75, resistor and capacitor 150, capacitor 176.">The loads are heavy for this line, so the effects are exaggerated.</figure>
+<h2>Why does a capacitor raise it?</h2>
+<p>The line’s coil and the load’s capacitor are in series. Their voltages oppose each other, so each can be <a href="/the-series-rlc-circuit/">larger than the supply</a>. It is the start of resonance.</p>
+<p>This is a real event. Large capacitors are left switched on overnight, the motors go home, and the voltage climbs. Lights burn out and drives trip. That is why big banks are switched in steps.</p>
+<h2>With nothing connected</h2>
+<p>The far end still read 122.5 V, about 2% more than was sent. The line itself has capacitance between its wires and to ground. On a very long line at night, this is a serious problem, called the <strong>Ferranti effect</strong>. Utilities switch in reactors to hold it down.</p>
+<p>So an open line isn’t just live. It can be at more than normal voltage.</p>
+<h2>Voltage regulation, corrected</h2>
+<p>Regulation is how far the voltage moves between no load and full load. The report used the no-load reading from the 80 V test against loads from the 120 V test. Here it is with the right one, 122.5 V:</p>
+<table><thead><tr><th>Load</th><th>Report</th><th>Corrected</th></tr></thead><tbody><tr><td>Resistor</td><td>8.7%</td><td>58%</td></tr><tr><td>Coil</td><td>42%</td><td>107%</td></tr><tr><td>Resistor + coil</td><td>12%</td><td>63%</td></tr><tr><td>Resistor + capacitor</td><td>−44%</td><td>−18%</td></tr><tr><td>Capacitor</td><td>−52%</td><td>−30%</td></tr></tbody></table>
+<p>On a real system you would want this within a few percent. <strong>A regulation figure only means something if both readings came from the same supply voltage.</strong></p>
+<h2>How much power can it carry?</h2>
+<p>With the resistor and coil, the line delivered 48.9 W. The formula gives 49.7. The far end was 16° behind the sending end.</p>
+<p>That angle is what moves power through a line. Push for more and the angle grows. Near 90° the line is at its limit, and the two ends fall out of step. So long lines are limited by <strong>stability</strong>, and short ones by heat.</p>
+<h2>What the original report got wrong</h2>
+<ul><li><strong>The regulation figures,</strong> as above.</li><li><strong>It said the load voltage is zero with no load.</strong> Its own table says 122.5 V.</li><li><strong>It said the resistor’s angle stays near zero.</strong> It was 43°, one of the largest.</li><li><strong>It got 56 for the power, and called it megawatts.</strong> It is 49.7 watts.</li><li><strong>One formula check is only half right.</strong> Its line capacitance gives the correct voltage, but a current 11% below the reading. Half that capacitance fits the current and not the voltage. I can’t tell which setting was used.</li></ul>
+<h2>Sources</h2>
+<ul><li>Simulated readings are from the original report below. Regulation and power are recalculated.</li></ul>

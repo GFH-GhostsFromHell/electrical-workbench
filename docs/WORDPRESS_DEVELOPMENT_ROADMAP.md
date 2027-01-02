@@ -136,4 +136,6 @@ Plugin 0.9.12 adds the DC shunt and compound motors, two DC drive labs and the O
 
 Plugin 0.9.13 adds three DC generator labs and four single-phase transformer labs, for forty-five of about 80. The polarity report prints its speed table twice; the missing field current table came from an earlier draft in Drive and is in the article.
 
-Plugin 0.9.14 adds six AC circuit labs, two transformer RLC labs and four three-phase transformer labs, for fifty-seven of about 80. The inductor lab uses the handwritten data sheet at the end of the paper, because the typed table had the series current wrong. Next: power quality, protection, ETAP, instrumentation and the project posts.
+Plugin 0.9.14 adds six AC circuit labs, two transformer RLC labs and four three-phase transformer labs, for fifty-seven of about 80. The inductor lab uses the handwritten data sheet at the end of the paper, because the typed table had the series current wrong.
+
+Plugin 0.9.15 adds the remaining power quality labs, insulation and relay testing, two alternator labs and four transmission labs, for sixty-nine of about 80. Three power quality papers are pre-labs with no readings, and their articles say so. Next: ETAP, protection, instrumentation and the project posts.

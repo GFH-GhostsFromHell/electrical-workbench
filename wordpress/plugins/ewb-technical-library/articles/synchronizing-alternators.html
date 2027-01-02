@@ -1,0 +1,29 @@
+title: Putting a generator on line: what the lamps and the synchroscope tell you
+excerpt: Three things have to match before you close that breaker. A dark lamp is not proof that they do.
+paper: My original Georgian College report for Electrical Machines (ELEC 2005), April 2019. Original title: Synchronizing Alternators.
+
+<h2>The short answer</h2>
+<p>Before you connect a generator to a live system, match its <strong>voltage</strong>, its <strong>frequency</strong> and its <strong>position in the cycle</strong>. The phase rotation has to be right too. Close the breaker when they all line up and nothing happens. Close it wrong and you can wreck the machine.</p>
+<h2>The lamps</h2>
+<p>Connect a lamp across each pole of the open breaker. Each one sees the difference between the two sides. When they match, there is no difference, and the lamps go dark.</p>
+<figure src="sync-lamp-patterns.svg" alt="With the right rotation all three lamps brighten and dim together. With the wrong rotation they light one after another.">Check the pattern first. Then watch the speed.</figure>
+<ul><li><strong>All three pulse together:</strong> rotation is right. The speed of the pulsing is the difference in frequency. One pulse every 5 seconds is 0.2 Hz.</li><li><strong>They light one after another:</strong> rotation is wrong. Stop. Shut down, lock out, and swap two leads on the generator.</li><li><strong>Slow pulsing is close. Fast pulsing is far off.</strong></li></ul>
+<h2>Why dark doesn’t mean matched</h2>
+<figure src="sync-lamp-voltage.svg" alt="Curve of volts across a lamp against degrees apart. It is zero at 0 degrees, 42 volts at 20 degrees and 240 volts at 180 degrees.">For a 120/208 V system.</figure>
+<p>At 20° apart, a lamp has 42 V on it. A 120 V bulb barely glows at that, and it is easy to call it dark. For a big machine, 20° is far too much. And there is a worse problem: <strong>a burned-out bulb is dark too.</strong></p>
+<p>Notice the top end. The lamps see up to 240 V, so use two 120 V bulbs in series on each phase.</p>
+<h2>The synchroscope</h2>
+<p>This is a dial with one needle. It shows the angle directly, and which way you are off.</p>
+<ul><li><strong>Needle turning clockwise:</strong> the generator is fast.</li><li><strong>Counter-clockwise:</strong> it is slow.</li><li><strong>Straight up:</strong> in step.</li></ul>
+<p>You want it turning <em>slowly clockwise</em>, and you close just before the top to allow for the time the breaker takes. Slightly fast is better than slightly slow. The generator picks up load as it connects, and it doesn’t try to run as a motor.</p>
+<p>It does not check rotation. That is done once, when the machine is first wired.</p>
+<h2>After it closes</h2>
+<p>Now the system sets the speed. Two controls do different jobs:</p>
+<ul><li><strong>More fuel, steam or water</strong> gives more <em>real</em> power.</li><li><strong>More field current</strong> gives more <em>reactive</em> power. <a href="/synchronous-alternator-under-balanced-load/">This article</a> shows what that does.</li></ul>
+<p>Machines sharing a system use <strong>droop</strong>. Each slows its target a few percent as it loads up, so they share. <strong>Isochronous</strong> control holds one exact speed. It is the right choice for a generator running alone, but two of them together will fight.</p>
+<h2>Our numbers</h2>
+<p>The DC motor driving it took 105.3 V × 3.44 A = 362 W. The generator put out 215.4 V and 0.718 A. If that is line voltage and the power factor was 1, the output is 268 W and the pair is <strong>74%</strong> efficient. We didn’t record the watts directly, so treat that as an estimate.</p>
+<h2>What the original report got wrong</h2>
+<ul><li><strong>It said lamps blink very fast when you are slightly off.</strong> It is the other way around.</li><li><strong>One efficiency came out as 3.02.</strong> That is 302%. It used the motor’s current for the generator.</li><li><strong>The other, 46%, uses 166 W,</strong> and the report doesn’t show where that came from.</li><li><strong>It called isochronous control “not good.”</strong> It depends on whether the machine is alone.</li><li><strong>It lists a power factor of 1.00%.</strong> It means 1.00.</li></ul>
+<h2>Sources</h2>
+<ul><li>Readings are from the original report below. Lamp voltages are calculated for 120 V per phase.</li></ul>
