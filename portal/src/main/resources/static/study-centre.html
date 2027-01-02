@@ -1,8 +1,9 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Study centre · Electrical Workbench</title>
-<script src="/workbench-theme.js"></script><link rel="stylesheet" href="/desktop-pages.css">
+<script src="/workbench-theme.js"></script><link rel="stylesheet" href="/workbench-themes.css"><link rel="stylesheet" href="/desktop-pages.css">
 <script src="/account-sync.js"></script><script src="/desktop-pages.js"></script><script src="/question-bank.js"></script></head><body><main class="page">
-<h1>Study centre</h1><p class="lead">Red Seal and 309A practice using the same 165-question bank as the JavaFX app. Works offline.</p>
+<a class="back" href="/start.html">← Tools</a>
+<h1>Study centre</h1><p class="lead">Red Seal and 309A practice from 165 questions. Works offline.</p>
 <div class="tabs" role="tablist"><button data-tab="daily">Daily 25</button><button data-tab="exam">Exam simulator</button><button data-tab="navigator">CEC navigator</button><button data-tab="formulas">Formulas</button><button data-tab="controls">Control trainer</button><button data-tab="province">Province</button><button data-tab="history">History</button></div>
 <div data-pane="daily" hidden>
 <section class="card"><h2>Daily 25</h2><p class="hint">Five questions from each task category. The set stays the same all day.</p><div id="dq"></div></section>
@@ -63,7 +64,7 @@ Movement = run length × ΔT × expansion coefficient
 <section class="card"><h2>Province or territory</h2><p class="hint">Core CEC tools are the same everywhere. Local amendments are not.</p><div class="fields"><label class="f">Province or territory<select id="prov"><option>Ontario</option><option>Alberta</option><option>British Columbia</option><option>Saskatchewan</option><option>Manitoba</option><option>Quebec</option><option>New Brunswick</option><option>Nova Scotia</option><option>Prince Edward Island</option><option>Newfoundland and Labrador</option><option>Yukon</option><option>Northwest Territories</option><option>Nunavut</option></select></label></div><div id="provText" class="msg"></div></section>
 </div>
 <div data-pane="history" hidden>
-<section class="card"><h2>Quiz history</h2><p id="sync" class="hint" role="status">Saved on this PC.</p>
+<section class="card"><h2>Quiz history</h2><p id="sync" class="hint" role="status">Saved on this device.</p>
 <div id="hist"></div></section>
 </div>
 </main><script>
