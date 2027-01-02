@@ -1,0 +1,103 @@
+name: Publish approved Windows 0.8.46 installers
+on:
+  push:
+    branches: [release/windows-v0.8.46-publish]
+    paths: [.github/workflows/publish-windows-0.8.46-once.yml]
+permissions:
+  actions: read
+  contents: write
+concurrency:
+  group: publish-windows-v0.8.46
+  cancel-in-progress: false
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - name: Validate approved candidate and publish exact tested artifacts
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$GH_REPO" = GFH-GhostsFromHell/electrical-workbench
+          tag=windows-v0.8.46
+          run=53285308630
+          head=840ee5bb5cb0d711ef05e7d238c0e0f6b7564086
+          corrections=2c4902a7
+          # The candidate must hold everything 0.8.45 was built from, and both wire size fixes.
+          for c in bd80eb0877024db8d9bd1891fee35ef8a72c30f3 005109fb482886716c80d0e289540db5f5d73972 734d3ff9c8341e4ad6444e2acf147c14ad3f37d3; do
+            gh api "repos/$GH_REPO/compare/$c...$head" | jq -e '.status == "ahead"' >/dev/null
+          done
+          gh api "repos/$GH_REPO/compare/$corrections...main" | jq -e '.status == "ahead" or .status == "identical"' >/dev/null
+          gh api "repos/$GH_REPO/compare/$corrections...$head" | jq -e '.status == "ahead"' >/dev/null
+          gh api "repos/$GH_REPO/actions/runs/$run" | jq -e --arg h "$head" '.head_sha == $h and .event == "workflow_dispatch" and .conclusion == "success"' >/dev/null
+          mkdir "$RUNNER_TEMP/windows-publish"
+          cd "$RUNNER_TEMP/windows-publish"
+          download() {
+            local id=$1 name=$2 digest=$3
+            gh api "repos/$GH_REPO/actions/artifacts/$id" | jq -e --arg n "$name" --arg d "sha256:$digest" --arg h "$head" --argjson r "$run" '.expired == false and .name == $n and .digest == $d and .workflow_run.id == $r and .workflow_run.head_sha == $h' >/dev/null
+            gh api "repos/$GH_REPO/actions/artifacts/$id/zip" > download.bin
+            printf '%s  download.bin\n' "$digest" | sha256sum --check
+            python3 - "$name" <<'PY'
+          import pathlib, sys, zipfile
+          name = sys.argv[1]
+          p = pathlib.Path('download.bin')
+          magic = bytes.fromhex('d0cf11e0a1b11ae1')
+          if zipfile.is_zipfile(p):
+              with zipfile.ZipFile(p) as z:
+                  if z.namelist() != [name]: raise SystemExit('Unexpected archive entries')
+                  pathlib.Path(name).write_bytes(z.read(name))
+          else:
+              p.rename(name)
+          with open(name, 'rb') as f:
+              if f.read(8) != magic: raise SystemExit('Not a Windows MSI container')
+          p.unlink(missing_ok=True)
+          PY
+          }
+          download 18460448854 ElectricalWorkbench-0.8.46-x64.msi 468d7936b4788531097c86b28cf0edf1ca00afd53abf3dab905370306dafaf35
+          download 18460144159 ElectricalWorkbench-0.8.46-arm64.msi 6f52a0a6017392a7bfd8654d5acb25ae21318b93c11ecafbb0e4dc348597da27
+          sha256sum ElectricalWorkbench-0.8.46-*.msi > SHA256SUMS.txt
+          cat SHA256SUMS.txt
+          cat > notes.md <<'NOTES'
+          Native Windows preview. An Electrical Workbench account is required.
+
+          **Check your saved one-line drawings.** Every earlier version could size a wire too small on the one-line: a wire after a switch, meter base or transfer switch, or straight from a supply, was sized for the load and not for the breaker ahead of it. Example: with a 200 A main and an 80 A load it gave No. 4 copper where 3/0 is needed. Open each drawing in this version. A wire may show a larger size. A size you typed is kept, and reported if it is too small.
+
+          **New in 0.8.46**
+          - The one-line has a meter base, and standby power: add a generator and transfer switch to a panel and check it against the loads.
+          - A sample drawing of a house with a standby generator.
+          - Install a Standby Generator: load list, checks, a site plan with clearances, every step and a material list.
+          - A wire size typed on the off side of a transfer switch no longer stops the drawing.
+          - The one-line keeps your place when you work from the keyboard.
+
+          The wire sizes and the generator steps have not been checked against a licensed Code book. The maker's instructions and the inspector come first.
+
+          **Calculate again** any motor overload worked out without a known service factor, and any transformer over 750 V or feeder to several transformers, from 0.8.39 or earlier. Updating from 0.8.37 or earlier? Also redo small welder protection. From 0.8.34 or earlier, also redo work done with Neutral Sizing, Conductor Ampacity, the panel neutral check, or the fire pump, motor feeder, U-pull, small transformer and capacitor tools.
+
+          The sizing added in 0.8.40 has not been checked against the licensed 2024 Code.
+
+          Tested x64 and ARM64 installers, including install, update, uninstall and isolated portal integration.
+
+          Most PCs need x64; choose ARM64 only for ARM-based Windows devices.
+          The installers are not code-signed; verify SHA256SUMS.txt. Windows asks permission to install updates.
+          Electrical calculations and drawings are planning aids and require independent CEC/OESC verification.
+          NOTES
+          # Create a draft first. Existing releases are never overwritten.
+          release_id=$(gh api --method POST "repos/$GH_REPO/releases" -f tag_name="$tag" -f target_commitish="$head" -f name='Electrical Workbench Windows 0.8.46' -F draft=true -F prerelease=false -f body="$(cat notes.md)" --jq '.id')
+          gh release upload "$tag" ElectricalWorkbench-0.8.46-x64.msi ElectricalWorkbench-0.8.46-arm64.msi SHA256SUMS.txt
+          gh api "repos/$GH_REPO/releases/$release_id" > verified.json
+          python3 - <<'PY'
+          import json, hashlib, pathlib
+          data = json.loads(pathlib.Path('verified.json').read_text())
+          assert data['draft'] and data['tag_name'] == 'windows-v0.8.46' and data['target_commitish'] == '840ee5bb5cb0d711ef05e7d238c0e0f6b7564086'
+          names = {'ElectricalWorkbench-0.8.46-x64.msi', 'ElectricalWorkbench-0.8.46-arm64.msi', 'SHA256SUMS.txt'}
+          assert {a['name'] for a in data['assets']} == names
+          for a in data['assets']:
+              p = pathlib.Path(a['name'])
+              assert a['state'] == 'uploaded' and a['size'] == p.stat().st_size
+              assert a['digest'] == 'sha256:' + hashlib.file_digest(p.open('rb'), 'sha256').hexdigest()
+          PY
+          gh api --method PATCH "repos/$GH_REPO/releases/$release_id" -F draft=false --jq '.html_url'
+          gh api "repos/$GH_REPO/releases/tags/$tag" | jq -e '.draft == false and .prerelease == false and (.assets | length) == 3' >/dev/null
