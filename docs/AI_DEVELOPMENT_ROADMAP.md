@@ -605,3 +605,7 @@ A new tool gives the full installation procedure for the connection picked: eigh
 - A wire that carries more with the switch the other way takes the larger size.
 - New test: 600 random drawings against an independent check of the breaker ahead of each wire.
 - Feeders with motors, motor groups or welders below the split keep their own rules and are not matched to the breaker ahead. Offline copies move to v106.
+
+### 2027-01-02: Windows 0.8.46 candidate and the next TestFlight build
+- `release/windows-0.8.46`, on top of `fix/one-line-split-switch-wire-size` (#341): version and notes only. New since 0.8.45: #328, #334, #336, #338, #340 and #341. **It carries the one-line wire size corrections**, so the release notes ask people to check saved drawings. Not published; it needs the owner's approval.
+- `feature/ios-take-main-0102`: the same commit into `release/ios-remaining-tools`. Not uploaded; TestFlight needs the owner's approval.
