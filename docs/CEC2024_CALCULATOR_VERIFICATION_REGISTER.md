@@ -393,4 +393,5 @@ No Code table or value was added. `one-line-engine.js` and `one-line-standby.js`
 | --- | --- | --- | --- |
 | Feeder wire suits the breaker ahead of it, past a switch, meter base or transfer switch | Rule 14-104, as already used for a breaker directly ahead | 200 A main, 80 A load: 3/0 copper, was No. 4 | **Unverified** against the licensed Code |
 | Supply wire suits the first breaker it runs to | The wire has no protection of its own ahead of it | 200 A main: 3/0 copper | **Unverified.** Utility and ESA service rules may ask for more |
+| Supply wire to a switch or meter base with several breakers carries them added together (2027-01-02) | Nothing limits the wire to one of them | Two 200 A mains: 400 A | **Unverified.** On the safe side: the Code may allow the calculated load |
 | Generator wire carries the nameplate current | Rule 28-904 as summarized in GENERATOR_INSTALLATION.md. The 115% case is not applied | 36 kVA at 240 V: 150 A | **Unverified** |
