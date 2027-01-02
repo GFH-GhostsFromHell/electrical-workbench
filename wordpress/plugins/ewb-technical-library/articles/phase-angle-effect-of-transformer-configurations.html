@@ -1,0 +1,29 @@
+title: The 30 degree trap: two transformers that must never be paralleled
+excerpt: Same voltage, same nameplate kVA, and still a near short circuit. It comes down to one letter and number on the nameplate.
+paper: My original Georgian College report for Power Transmission and Distribution 2 (ELEC 3009), September 2020. Original title: Phase Angle Effect of Transformer Configurations.
+
+<h2>The short answer</h2>
+<p>A delta-wye transformer shifts its output by <strong>30°</strong>. Connect it in parallel with one that doesn’t, or that shifts the other way, and a huge current flows between them, even with no load.</p>
+<h2>What we measured</h2>
+<p>In simulation, the primary voltage sat at 0° and the secondary at 30°.</p>
+<figure src="delta-wye-phase-shift.svg" alt="Three primary arrows 120 degrees apart, and three secondary arrows each 30 degrees ahead.">Line-to-line voltages on each side.</figure>
+<p>It comes from the winding. Each primary coil is connected <em>between two lines</em>. Its secondary twin is connected from <em>one line to neutral</em>. Those two directions are 30° apart, and the iron core makes them match.</p>
+<h2>Reading the clock</h2>
+<p>The nameplate gives it as an hour on a clock. Each hour is 30°. The high side is at 12.</p>
+<ul><li><strong>Dyn1:</strong> the low side is at 1 o’clock, so it is 30° <em>behind</em>.</li><li><strong>Dyn11:</strong> the low side is at 11, so it is 30° <em>ahead</em>. Ours was this.</li><li><strong>Yyn0, Dd0:</strong> no shift.</li></ul>
+<p>The capital letter is the high side. The small letter is the low side, and n means the neutral is brought out. North American delta-wye units are normally built with the low side 30° behind. Much of the world uses 11.</p>
+<h2>What happens if you get it wrong</h2>
+<figure src="paralleling-switch-volts.svg" alt="Bar chart of volts across the open switch: same shift 0, 30 degrees apart 108, 60 degrees apart 208.">What is waiting for you when you close it.</figure>
+<p>At 30° apart there is 108 V across the switch. Only the two transformers’ impedances hold back the current. At 5% each, that is more than <strong>5 times full load</strong>, straight through both of them.</p>
+<p>Mix a Dyn1 with a Dyn11 and they are 60° apart. Then it is the full 208 V, or 10 times full load.</p>
+<h2>Before you parallel two transformers</h2>
+<ol><li>Same voltages and the same tap position.</li><li>Same vector group on the nameplate.</li><li>Same percent impedance, as near as you can get.</li><li>Same phase rotation.</li><li>Then <strong>prove it</strong>: with one energized and connected, and the other energized but open at the tie, measure across each pole of the open switch. Every pole should read near zero. This only works if both transformers share a grounded neutral or another common connection. Without one, the meter can show a low voltage that means nothing.</li></ol>
+<p>Step 5 catches a wrong shift or a crossed phase, whatever the nameplate says. It won’t catch mismatched impedance. Use a meter rated for <strong>twice</strong> the system voltage.</p>
+<h2>What the shift is good for</h2>
+<p>Feed half your drives through a delta-wye and the other half through a delta-delta. Their fifth and seventh harmonics arrive opposite each other and mostly cancel. Large rectifiers use this on purpose.</p>
+<p>It also matters to protection. A differential relay compares the two sides, so it has to be told about the 30°, or it trips on ordinary load.</p>
+<h2>What the original report got wrong</h2>
+<ul><li><strong>It explained the shift by load current and “return paths.”</strong> The shift is in the winding connection. It is there with no load.</li><li><strong>It said one failed transformer takes out all three.</strong> You lose three-phase power, but the healthy units aren’t destroyed by it.</li><li><strong>It said a wrong vector group causes too much or too little voltage.</strong> The voltages look perfect. That is what makes this dangerous.</li></ul>
+<p>It did correctly identify the unit as Dy11.</p>
+<h2>Sources</h2>
+<ul><li>Simulated readings are from the original report below. Switch voltages and currents are calculated.</li></ul>

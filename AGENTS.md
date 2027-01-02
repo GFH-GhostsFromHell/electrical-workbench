@@ -60,6 +60,7 @@ One repository is the source of truth: GFH-GhostsFromHell/electrical-workbench.
 | iOS/iPadOS | ios-client/ — SwiftUI |
 | CI/CD | .github/workflows/ — an iPhone build that failed with "not acquired by Runner" found no free Mac; it is not a code fault, and retry-ios-no-mac.yml retries it up to twice. A newer pull request commit cancels its older checks. |
 | Tests and validation | scripts/, portal/src/test/, native test directories |
+| Technical blog | wordpress/ — WordPress child theme, plugin and Render image. Separate service and database. Read docs/BLOG_OPERATIONS.md first. Never commit the licensed Savoy or Embed Any Document packages. |
 | Documentation | docs/ |
 
 Inspect the actual tree and build configuration before changing anything; these are orientation pointers, not a complete inventory.

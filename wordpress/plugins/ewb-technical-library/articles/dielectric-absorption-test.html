@@ -1,0 +1,27 @@
+title: Is a wet transformer safe to re-energize? Reading insulation resistance and polarization index
+excerpt: We soaked a transformer, dried it with a heat gun and tested it again. Most readings recovered, but one says it was not ready for service.
+paper: My original Georgian College report for Progressive Electrical Maintenance (ELEC 1002), October 2019, written with two classmates. Original title: Dielectric Absorption Test.
+
+<h2>The short answer</h2>
+<p>No. After about five minutes of drying, this transformer still had only 812 kΩ from the high side to ground. It read 65.7 GΩ before it got wet. Judge a transformer by its worst reading, not by the ones that recovered.</p>
+<h2>What we did</h2>
+<p>We measured insulation resistance on a small lab transformer, soaked it to copy a job site accident, measured again, dried it with a heat gun and measured a third time.</p>
+<table><thead><tr><th>Measured between</th><th>Before</th><th>Wet</th><th>After drying</th></tr></thead><tbody><tr><td>High side and ground</td><td>65.7 GΩ</td><td>112 kΩ</td><td><strong>812 kΩ</strong></td></tr><tr><td>Low side and ground</td><td>42.2 GΩ</td><td>209 kΩ</td><td>142 MΩ</td></tr><tr><td>Low side to high side</td><td>34.9 GΩ</td><td>182 kΩ</td><td>16.7 MΩ</td></tr><tr><td>High side to low side</td><td>30.9 GΩ</td><td>200 kΩ</td><td>14.3 MΩ</td></tr></tbody></table>
+<h2>What the readings say</h2>
+<figure src="insulation-wet-dry.svg" alt="Insulation resistance of four paths before, wet and after drying. High side to ground stays below 1 megohm after drying.">Each vertical line is 100 times more resistance than the one before it. High side to ground barely moved.</figure>
+<ul><li><strong>Water took away nearly all of the insulation.</strong> High side to ground fell by a factor of more than 500 000.</li><li><strong>Drying worked unevenly.</strong> Low side to ground climbed back to 142 MΩ. High side to ground stayed under 1 MΩ, so moisture was probably still trapped along that path.</li><li><strong>Even the better readings were far below normal.</strong> The 142 MΩ result is about 300 times lower than the reading before soaking.</li></ul>
+<h2>How polarization index works</h2>
+<p>Hold a steady DC test voltage on the insulation for ten minutes. In dry, clean insulation the current keeps falling, so the resistance keeps rising. In wet insulation, steady leakage hides that change.</p>
+<p><strong>PI = resistance at 10 minutes ÷ resistance at 1 minute</strong></p>
+<p>At a constant voltage, that equals the current at 1 minute ÷ the current at 10 minutes.</p>
+<figure src="insulation-current-time.svg" alt="Test current over ten readings. Wet falls from 100 to 55 microamperes. After drying it falls from 160 to 55.">Redrawn from the chart in our report.</figure>
+<p>Our chart has ten readings for each test. Taking the first as 1 minute and the last as 10 minutes, PI was 100 ÷ 55 = 1.8 when wet and 160 ÷ 55 = 2.9 after drying.</p>
+<p><strong>So the PI looked good after drying, and the transformer still wasn't ready.</strong> PI shows how the resistance changes over ten minutes. It doesn't show whether there is enough of it. At 33 V, 55 µA is only 0.6 MΩ. Always check both.</p>
+<p>Guides differ on the limits. One published transformer table calls anything below 1 dangerous, 1.25 to 2 fair and above 2 good.</p>
+<h2>What the original report got wrong</h2>
+<ul><li>It marked the third test as good. The 812 kΩ reading does not support that.</li><li>It said a machine could go back into service at a PI of 1.0. A PI of 1.0 means the resistance did not rise at all in nine minutes.</li><li>It worked out a ratio for each pair of readings. PI is one number, from the 1 minute and 10 minute readings.</li><li>The dried transformer drew more test current than the wet one for most of the test, which is the opposite of what you would expect. The leads may have moved or the two labels may be swapped. I would repeat the test before trusting either PI.</li></ul>
+<h2>On the job</h2>
+<ol><li>Isolate, lock out and prove the equipment dead. Disconnect anything the test voltage could damage.</li><li>Use the test voltage and minimum resistance given by the manufacturer. Write down the winding temperature, because resistance drops as insulation warms up.</li><li>Test every path: each winding to ground, and winding to winding.</li><li>Discharge the windings after each test. They can hold a charge.</li><li>Dry with controlled, even heat. Keep testing until the readings level off, not just until one looks better.</li><li>Compare with the commissioning record. If any path is still low, keep it out of service and ask the manufacturer or a qualified testing company.</li></ol>
+<p>Equipment that has been under water may need to be replaced even if it dries out well. Ask the manufacturer before you try to save it.</p>
+<h2>Sources</h2>
+<ul><li>All readings are from the original report below.</li><li>PI ranges: <a href="https://electrical-engineering-portal.com/download-center/books-and-guides/power-substations/transformer-losses-loading-selection">Electrical Engineering Portal, transformer losses, loading and selection</a>.</li></ul>

@@ -1,0 +1,25 @@
+title: How utilities use maps: GIS explained with three of my own
+excerpt: It isn’t a picture. It is a database you can look at. Here is why that matters when the lights go out.
+paper: My original Georgian College mapping assignments, January and February 2019. Original title: GIS Maps.
+
+<h2>The short answer</h2>
+<p>GIS stands for geographic information system. Every line on the map has facts behind it. Click a transformer and you can see its size, its age and who it feeds. So you can ask the map questions.</p>
+<h2>Layers</h2>
+<figure src="gis-layers.svg" alt="Five stacked layers: outages and customers, poles and wires, houses and lots, roads, and the ground.">Turn on only what you need.</figure>
+<p>Each kind of thing has its own layer, and they all line up because each one knows its real position on the earth.</p>
+<h2>A subdivision</h2>
+<figure src="gis-subdivision.webp" alt="Map of a subdivision with curved streets in blue, building outlines in tan, lot lines in brown and a green line along the streets for underground power.">My second map, from class data. The green line is new underground power.</figure>
+<p>With this you can answer, without leaving the office:</p>
+<ul><li>How many metres of cable do we need? The software adds up the line.</li><li>How many houses are on it? It counts the ones within a set distance.</li><li>Does the cable cross anyone’s lot? Lay one layer over the other.</li><li>Where should the transformers go so no house is too far away?</li></ul>
+<h2>Finding an outage</h2>
+<p>My third map showed which customers were out. This is where GIS earns its keep:</p>
+<ol><li>Ten people call. Each one is a dot on the map.</li><li>The system follows the wires back from every dot.</li><li>The first fuse or switch they all share is the likely cause.</li><li>The crew goes straight there, and not house to house.</li></ol>
+<p>It only works if the map is <strong>right</strong>. If a crew moved a house to a different transformer last year and nobody told the map, it sends people to the wrong pole.</p>
+<h2>Before you dig</h2>
+<p><strong>A map is not a locate.</strong> Lines are often a metre or more from where they are drawn. In Ontario, get a locate first. It is free and it is the law. Then dig by hand near the marks.</p>
+<h2>Making a map people can use</h2>
+<ul><li><strong>One message for each map.</strong></li><li><strong>A legend in plain words.</strong> “Underground line” and not “PrimaryUGLineSection_Clip.”</li><li><strong>A scale in round numbers.</strong></li><li><strong>A north arrow, a date and where the data came from.</strong></li><li><strong>Colours that still work</strong> for someone who can’t tell red from green.</li></ul>
+<h2>What I got wrong</h2>
+<ul><li><strong>I left the software’s own file names in the legends.</strong></li><li><strong>The third map’s title is misspelled.</strong> It says Wasterville in Frankly County. It is Westerville, in Franklin County, Ohio.</li><li><strong>“Effected customers”</strong> should be “affected.”</li><li><strong>The scale bars have odd steps,</strong> like 0.0175 kilometres. That is 17.5 metres, so say that.</li><li><strong>The third map has too much on it.</strong> Two would have been better.</li></ul>
+<h2>Sources</h2>
+<ul><li>The map is from the original set below. It was made from class data, and isn’t for real use.</li></ul>

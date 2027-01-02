@@ -1,0 +1,29 @@
+title: Voltage spikes: where they come from and what stops them
+excerpt: Most spikes start inside your own building. How to catch one, and how to choose a surge protector with today’s ratings.
+paper: My original Georgian College report for Power Quality and Distribution (ELEC 3006), July 2020. It is a pre-lab. The hands-on part was never filled in. Original title: Recording Transients with Fluke 43B.
+
+<h2>The short answer</h2>
+<p>A transient is a spike that lasts a small fraction of a cycle. Lightning makes the big ones. Switching makes most of them: motors, contactors and capacitor banks going on and off. They wear out electronics a little at a time.</p>
+<h2>What one looks like</h2>
+<figure src="capacitor-switching-transient.svg" alt="Voltage wave that suddenly drops at its peak, springs up to about 280 volts, then rings and settles over about 10 milliseconds.">Drawn from a simple model and not recorded. The normal peak is 170 V.</figure>
+<p>When a capacitor bank switches on, it is empty. It pulls the voltage down for an instant. Then the voltage springs back past where it should be and rings like a bell. In the worst case it reaches <strong>twice the normal peak</strong>.</p>
+<p>A variable speed drive sees that on its DC bus and shuts down on overvoltage. If your drives trip at the same time every morning, ask the utility when it switches its capacitors.</p>
+<h2>The other kind: switching off a coil</h2>
+<p>A coil fights to keep its current going. Open the contact and it makes whatever voltage that takes, often many hundreds of volts on a small relay. Put the fix right at the coil:</p>
+<ul><li><strong>AC coil:</strong> an RC snubber or an MOV across it.</li><li><strong>DC coil:</strong> a diode across it, backward to the supply. It slows the drop-out slightly.</li></ul>
+<h2>Keep signals away from power</h2>
+<p>A changing current in one cable makes a voltage in the one next to it. To reduce it:</p>
+<ul><li>Keep them apart, and keep the parallel part short.</li><li>Cross at right angles.</li><li>Use twisted, shielded cable for signals.</li><li>Steel conduit blocks the magnetic field well. Aluminum and plastic don’t.</li><li>Run a circuit’s hot and neutral together, in the same conduit.</li></ul>
+<h2>Choosing a surge protector</h2>
+<p>The report sorts them by “grade, class and mode,” from a 2007 note. That isn’t how they are labeled now. UL 1449 calls them surge protective devices, and sorts them by where they go:</p>
+<table><thead><tr><th>Type</th><th>Where</th></tr></thead><tbody><tr><td>1</td><td>At the service, even ahead of the main disconnect</td></tr><tr><td>2</td><td>After the main disconnect, such as at a panel</td></tr><tr><td>3</td><td>At the equipment, such as a plug-in strip</td></tr></tbody></table>
+<p>Then look at the <strong>voltage protection rating</strong>, which is how much gets through. Lower is better. Use one at the service and another near sensitive equipment.</p>
+<p><strong>Keep the leads short.</strong> Every extra bit of wire adds to the voltage that gets past. Cut them, and don’t coil up the slack.</p>
+<p>They also wear out. Most have a light or a flag that shows when they are finished. Check it on your rounds.</p>
+<h2>Catching one</h2>
+<ol><li>Set the clock on the meter. The time of day is your best clue.</li><li>Set the trigger at about 20% above normal.</li><li>Put the clamp arrow toward the load.</li><li>Leave it running for several days.</li><li>Match the times with what was switching.</li></ol>
+<p>If the voltage dips as the current jumps, the cause is on your side. If the voltage changes by itself, look toward the supply.</p>
+<h2>What the original report got wrong</h2>
+<ul><li><strong>It says coupling increases with distance between cables.</strong> It decreases, as its own advice two lines later assumes.</li><li><strong>It gives the old surge protector categories,</strong> as above.</li><li><strong>It credits capacitors with reducing surges</strong> right after showing how they cause them. Small ones at a load help. Large ones switching cause trouble.</li><li><strong>Its results tables are blank.</strong></li></ul>
+<h2>Sources</h2>
+<ul><li>The background is from the original report below, which cites Fluke’s “Electrical noise and transients” (2007).</li><li><a href="https://ewh.ieee.org/r3/nashville/events/2011/Surge%20Protection%20Device%20Standards%20-%20IEEE%20Meeting.pdf">Surge protection device standards, Eaton for IEEE Nashville</a></li><li><a href="https://library.e.abb.com/public/719c42c53fc446be967b1ec8a2ce73ed/1SXU430108L0201%20SPD%20FAQs_DGT.pdf">ABB: SPD questions and answers</a></li></ul>

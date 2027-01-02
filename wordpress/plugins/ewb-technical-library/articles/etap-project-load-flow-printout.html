@@ -1,0 +1,29 @@
+title: How to read a load flow report: following 10% of missing voltage
+excerpt: Twelve pages of numbers, and the answer is in three lines. Here is where to look first.
+paper: My original Georgian College report for Power Transmission and Distribution 2 (ELEC 3009), November 2020, done in ETAP software. It is the software’s printout, with no write-up. Original title: ETAP Project load flow printout.
+
+<h2>The short answer</h2>
+<p>Read the <strong>last</strong> page first. The alerts tell you what is wrong. Then follow the voltage from the generator to the load and see where it goes. Everything else is detail.</p>
+<h2>The alerts</h2>
+<p>Six of the seven buses are marked as undervoltage. The load is the worst, at <strong>90.0%</strong>. On a 46 kV system that is 41.4 kV.</p>
+<p>There are two more. The second generator is at zero power, and zero reactive power. It isn’t doing anything. So this is a picture of the system running on one power station, out of two.</p>
+<h2>Follow the voltage</h2>
+<figure src="load-flow-steps.svg" alt="Bar chart of voltage: generator 100%, after transformer 1 94.5, after the line 92.1, at the load 90.0.">Each step is from the branch losses page.</figure>
+<table><thead><tr><th>Step</th><th>Lost</th></tr></thead><tbody><tr><td>First transformer</td><td>5.5%</td></tr><tr><td>Transmission line</td><td>2.3%</td></tr><tr><td>Second transformer</td><td>2.2%</td></tr></tbody></table>
+<p>More than half is in the <strong>first transformer</strong>. It is carrying the whole load, at 79% of its rating. The second generator has its own transformer, and turning it on takes load off this one.</p>
+<p>That is just what <a href="/etap-project-power-flow-between-buses/">the full project</a> shows. With both running, the load gets 93%.</p>
+<h2>Is it heat, or is it reactance?</h2>
+<p>Look at the total losses: 1.0 MW and 29.2 Mvar. Only the first one is heat, and it is under 1% of the load. The line and transformers are mostly coil, so they use up voltage without using much power.</p>
+<p>That tells you how to fix it:</p>
+<ul><li><strong>Change the taps.</strong> They are all at zero. One notch on a transformer is often 2.5%.</li><li><strong>Add capacitors near the load.</strong> It takes 62 Mvar. Supply some of it locally and the voltage comes up along the whole path.</li><li><strong>Run the second generator.</strong></li></ul>
+<p>A bigger wire would do very little.</p>
+<h2>A quick check anyone can do</h2>
+<p>The load is rated 157.5 MW, but it only took 127.5. Is that a mistake? This kind of load follows the voltage squared: 0.900 × 0.900 × 157.5 = <strong>127.6</strong>. It fits.</p>
+<p>It is worth knowing on real systems too. Heaters at 90% voltage give 81% of their heat. Motors don’t behave this way. They draw <em>more</em> current to do the same work, and run hotter.</p>
+<h2>Where things are</h2>
+<table><thead><tr><th>Look for</th><th>On the page called</th></tr></thead><tbody><tr><td>What is wrong</td><td>Alert Summary</td></tr><tr><td>Where voltage is lost</td><td>Branch Losses</td></tr><tr><td>What is overloaded</td><td>Branch Loading</td></tr><tr><td>Voltage at each bus</td><td>Load Flow Report</td></tr><tr><td>What was typed in</td><td>Input Data</td></tr></tbody></table>
+<p>Check the input pages before you believe the output. <a href="/etap-2-short-circuit-study/">One wrong box can move the answer by 15%</a>.</p>
+<h2>What is missing from the original</h2>
+<ul><li><strong>Any explanation.</strong> It is a printout with no comments.</li><li><strong>A warning that one power station is off.</strong> Without it, a reader could take 90% for the normal condition.</li></ul>
+<h2>Sources</h2>
+<ul><li>All values are from the ETAP printout below.</li></ul>

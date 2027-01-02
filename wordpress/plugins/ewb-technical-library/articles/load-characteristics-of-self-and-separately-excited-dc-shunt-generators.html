@@ -1,0 +1,29 @@
+title: Self-excited or separately excited? How a DC generator holds its voltage under load
+excerpt: The same generator was tested both ways. One connection dropped 21 V under load and the other dropped 32 V. Here is why.
+paper: My original Georgian College report for Electrical Machines (ELEC 2005), February 2019. Original title: Load Characteristics of Self and Separately Excited DC Shunt Generators.
+
+<h2>The short answer</h2>
+<p>Separately excited is steadier. Its field has its own supply, so the field stays strong as load is added. A self-excited generator feeds its own field, so when its voltage drops, its field weakens and the voltage drops further.</p>
+<h2>The results</h2>
+<p>Both tests used the same ¼ hp machine at 1800 rpm, starting from 130 V with no load. The load was the same bank of resistors.</p>
+<table><thead><tr><th>Measurement</th><th>Separately excited</th><th>Self-excited</th></tr></thead><tbody><tr><td>No-load voltage</td><td>130 V</td><td>130 V</td></tr><tr><td>Voltage with all resistors on</td><td>109.4 V</td><td>97.6 V</td></tr><tr><td>Load current</td><td>648 mA</td><td>580 mA</td></tr><tr><td>Field current, start to finish</td><td>290 to 285 mA</td><td>307 to 230 mA</td></tr><tr><td><strong>Voltage regulation</strong></td><td><strong>18.8%</strong></td><td><strong>33.2%</strong></td></tr></tbody></table>
+<p>Regulation = (no-load − full-load) ÷ full-load. Lower is better.</p>
+<figure src="generator-voltage-load.svg" alt="Terminal voltage against load current. Both start at 130 volts. Separately excited ends at 109 volts and self-excited at 98.">Same machine, same speed, same resistors.</figure>
+<h2>Where the voltage goes</h2>
+<table><thead><tr><th>Cause</th><th>Separately excited</th><th>Self-excited</th></tr></thead><tbody><tr><td>Armature resistance (7.2 Ω)</td><td>4.7 V</td><td>5.8 V</td></tr><tr><td>Armature reaction, brushes and a weaker field</td><td>15.9 V</td><td>26.6 V</td></tr><tr><td><strong>Total drop</strong></td><td><strong>20.6 V</strong></td><td><strong>32.4 V</strong></td></tr></tbody></table>
+<ul><li><strong>Armature resistance</strong> is the simple part: current × resistance.</li><li><strong>Armature reaction</strong> is the magnetism made by the load current. It distorts and weakens the main field.</li><li><strong>A weaker field</strong> is the extra problem with self-excitation. Field current fell by 25%, compared with 2% when it had its own supply.</li></ul>
+<h2>Which current flows where</h2>
+<p>In the self-excited connection, the armature supplies both the load and the field:</p>
+<figure src="self-excited-generator-drawing.webp" alt="Schematic of a prime mover driving a generator whose field is connected across its own output.">The self-excited hookup. The field branch is fed from the generator output. My AutoCAD drawing from the report.</figure>
+<p><strong>Armature current = load current + field current = 580 + 230 = 810 mA</strong></p>
+<p>In the separately excited connection, the armature supplies only the load, so the two currents are equal.</p>
+<h2>Which one to use</h2>
+<ul><li><strong>Self-excited:</strong> simple, with no extra supply. Fine where some voltage drop is acceptable.</li><li><strong>Separately excited:</strong> steadier, and the voltage can be controlled over a wide range. It needs a DC source for the field.</li><li><strong>Compound:</strong> adds a series field that strengthens as load current rises, which makes up for the drop. See <a href="/load-characteristics-of-dc-compound-generators/">the compound generator lab</a>.</li></ul>
+<p>Most systems today use an automatic voltage regulator that adjusts the field as the load changes.</p>
+<h2>If a self-excited generator won't build up voltage</h2>
+<p>It needs a little leftover magnetism to start. Check these:</p>
+<ol><li>The residual magnetism is gone. The field may need flashing, following the manufacturer's steps.</li><li>The field is connected backwards, so it cancels the leftover magnetism.</li><li>It is turning in the wrong direction.</li><li>The field circuit resistance is too high, or the field is open.</li><li>The speed is too low.</li></ol>
+<h2>What the original report got wrong</h2>
+<ul><li>In its comparison, it swapped the two regulation figures. The separately excited result is 18.8%.</li><li>It gave the self-excited full-load current as 810 mA. That is armature current. The load current is 580 mA.</li><li>It said load current rises as load resistance rises. It is the opposite.</li><li>It called poor regulation inefficient. Regulation is about steady voltage. Efficiency is about lost power.</li></ul>
+<h2>Sources</h2>
+<ul><li>Readings are from the original report below. I recalculated every result.</li></ul>

@@ -1,0 +1,25 @@
+title: Good CT or bad CT? How to read a ratio error test
+excerpt: We tested three multi-ratio current transformers. The one marked OK had the worst results, and the two marked bad may only have had a setup mistake.
+paper: My original Georgian College report for Progressive Electrical Maintenance (ELEC 1002), November 2019, written with two classmates. Original title: Current Transformer Testing.
+
+<h2>The short answer</h2>
+<p>A metering current transformer (CT) should have a ratio error well under 1%. By that measure, the unit our report passed is the one I would worry about most. The other two need a retest before anyone scraps them.</p>
+<h2>The results</h2>
+<p>We used an Omicron CPC 100 test set. The report doesn't name the percentages, so I am reading them as ratio error, which is what this kind of test normally gives.</p>
+<table><thead><tr><th>CT</th><th>X1-X2</th><th>X1-X3</th><th>X1-X4</th><th>X1-X5</th><th>Report said</th></tr></thead><tbody><tr><td>1</td><td>+199.35%</td><td>−0.06%</td><td>−0.16%</td><td>−0.16%</td><td>Not for service</td></tr><tr><td>2</td><td>+199.32%</td><td>+36.14%</td><td>−0.16%</td><td>−0.16%</td><td>Not for service</td></tr><tr><td>3</td><td>−79.93%</td><td>−11.93%</td><td>−12.15%</td><td>−19.88%</td><td>OK for service</td></tr></tbody></table>
+<h2>What ratio error means</h2>
+<figure src="ct-ratio-error.svg" alt="Ratio error by tap. CT 1 is within 0.3 percent on three taps, CT 2 on two, CT 3 on none.">Blue is within the 0.3% class. CT 3 has no blue at all.</figure>
+<p>A CT turns a large current into a small one at a fixed ratio. Ratio error is how far the real output is from the output the nameplate promises.</p>
+<p>The catalogue page in the report lists these part numbers as 3000 A multi-ratio CTs with a metering accuracy class of 0.3. At rated current and within the rated burden, that means about 0.3%. An error of 12% is 40 times too big.</p>
+<h2>Reading each one again</h2>
+<ul><li><strong>CT 1 looks healthy on three taps.</strong> Errors of 0.06% and 0.16% are very good. One tap reads +199%, which is almost exactly three times the expected output.</li><li><strong>CT 2 is the same on two taps.</strong> X1-X4 and X1-X5 are both good.</li><li><strong>CT 3 has no good tap at all.</strong> Every reading is low by 12% to 80%.</li></ul>
+<h2>Suspect the setup first</h2>
+<p>A damaged winding rarely gives exactly three times the right answer. Entering the wrong ratio for a tap does. CT 1 and CT 2 share nearly the same +199% on X1-X2, which also points to the test settings rather than two matching faults.</p>
+<p>I can't prove that from the report, because it doesn't record the ratio entered for each test. The right call for all three was to check the settings and test again.</p>
+<p>CT 3 reads low on every tap. That could be the setup too, or it could be shorted turns. An excitation test would help tell them apart.</p>
+<h2>How to test a multi-ratio CT</h2>
+<ol><li>Isolate, lock out and prove the circuit dead.</li><li><strong>Never open the secondary of a CT while current flows in the primary.</strong> The open terminals can reach a dangerous voltage. Short the secondary first.</li><li>Copy the ratio for each tap pair from the nameplate. Don't assume it.</li><li>Enter that ratio for that tap, and write it on the test sheet.</li><li>Test every tap for ratio and polarity.</li><li>Run an excitation test and compare it with the manufacturer's curve. Check insulation and burden as well.</li><li>Demagnetize the CT when you finish.</li><li>If a result looks wild, check the leads and settings before you blame the CT.</li></ol>
+<h2>What the original report got wrong</h2>
+<ul><li>It treated anything from 0 to 20% as acceptable. That is far too loose for metering or protection.</li><li>It passed CT 3 and failed CTs 1 and 2, when CT 3 had the worst set of readings.</li><li>It said a CT reduces high voltage to low voltage. A CT scales current. A voltage transformer scales voltage.</li></ul>
+<h2>Sources</h2>
+<ul><li>Test results and catalogue data are from the original report below.</li></ul>

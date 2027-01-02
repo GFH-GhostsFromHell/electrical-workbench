@@ -1,0 +1,68 @@
+# Use this file on the editorial branch. The root Blueprint belongs to the app.
+previews:
+  generation: 'off'
+services:
+  - type: pserv
+    name: ewb-editorial-db
+    runtime: image
+    image:
+      url: docker.io/library/mariadb:11.4
+    region: ohio
+    plan: 0.5c-512mb
+    disk:
+      name: database
+      mountPath: /var/lib/mysql
+      sizeGB: 2
+    envVars:
+      - key: MARIADB_DATABASE
+        value: ewb_editorial
+      - key: MARIADB_USER
+        value: ewb_editorial
+      - key: MARIADB_ROOT_HOST
+        value: localhost
+      - key: MARIADB_PASSWORD
+        generateValue: true
+      - key: MARIADB_ROOT_PASSWORD
+        generateValue: true
+  - type: web
+    name: ewb-editorial
+    runtime: docker
+    region: ohio
+    plan: 0.5c-512mb
+    rootDir: wordpress
+    dockerfilePath: ./render/Dockerfile
+    dockerContext: .
+    autoDeployTrigger: 'off'
+    healthCheckPath: /healthz
+    domains:
+      - blog.electricalworkbench.ca
+    disk:
+      name: wordpress
+      mountPath: /var/www/html
+      sizeGB: 5
+    envVars:
+      - key: PORT
+        value: '80'
+      - key: WORDPRESS_DB_HOST
+        fromService:
+          type: pserv
+          name: ewb-editorial-db
+          property: host
+      - key: WORDPRESS_DB_NAME
+        value: ewb_editorial
+      - key: WORDPRESS_DB_USER
+        value: ewb_editorial
+      - key: WORDPRESS_DB_PASSWORD
+        fromService:
+          type: pserv
+          name: ewb-editorial-db
+          envVarKey: MARIADB_PASSWORD
+      - key: EWB_STAGE_PASSWORD
+        generateValue: true
+      # The blog's own address. It does not open the site to readers.
+      - key: EWB_PUBLIC_ORIGIN
+        value: https://blog.electricalworkbench.ca
+      # Readers need no password. Sign-in and administration still do. The owner asked to
+      # open the blog on 2026-12-27. Set this to "no" and sync to close it again.
+      - key: EWB_BLOG_PUBLIC
+        value: "yes"

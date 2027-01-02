@@ -1,0 +1,35 @@
+title: Fixing low plant voltage: why the tap change should come before capacitors
+excerpt: A load flow study fixed low bus voltages with capacitors and a tap change. The tap cost a few hours of work. The capacitors would take centuries to pay back on losses alone.
+paper: My original Georgian College project for Power Quality and Distribution (ELEC 3006), July 2020. Original title: Load Flow Analysis.
+
+<h2>The short answer</h2>
+<p>Start with the cheapest fix. In this study, moving one transformer tap raised bus voltages by about 2% for a few hours of labour. The $17 200 of capacitors saved about $24 a year after maintenance. They may still be worth buying, but not to save on losses.</p>
+<h2>The problem</h2>
+<p>I built a plant one-line diagram in ETAP and ran a load flow study. The target was every bus between 98% and 102% of its rated voltage. At full load, buses 2, 4, 6, 7 and 9 were below 98%.</p>
+<figure src="plant-one-line-diagram.webp" alt="ETAP one-line diagram of a plant with a main transformer, three feeders and several load buses.">The ETAP model. Red buses are below their voltage target.</figure>
+<h2>What each change did</h2>
+<table><thead><tr><th>Change</th><th>Result</th><th>Cost given in the report</th></tr></thead><tbody><tr><td>Capacitors on buses 2, 4, 7, 8 and 9</td><td>Most buses at 96% to 98%</td><td>$17 200, plus $1000 a year</td></tr><tr><td>Main transformer tap from 5% to 2.5%</td><td>98% to 100.1%</td><td>A few hours of labour</td></tr><tr><td>Three conductors per phase on three cables</td><td>About 99% on buses 4, 7 and 8</td><td>Not priced</td></tr><tr><td>Plant transformer T6 from 100 to 140 kVA</td><td>Cleared its overload alarm</td><td>Not priced</td></tr></tbody></table>
+<h2>Why the tap works</h2>
+<p>A primary tap changes the turns ratio. Going from the +5% tap to the +2.5% tap uses fewer primary turns, so the secondary voltage goes up:</p>
+<p><strong>1.05 ÷ 1.025 = 1.024, or 2.4% higher</strong></p>
+<p>That fits the jump from about 96% to between 98% and 100%.</p>
+<figure src="bus-voltage-tap-change.svg" alt="Buses 2 to 9 move from between 95.1 and 96.3 percent to between 98.6 and 100.1 percent.">Every bus moves into the target range. Values are from the ETAP reports.</figure>
+<p>A tap lifts the voltage at every load level. Always check the light-load case too, in case voltage goes too high at night or on weekends.</p>
+<h2>Do the capacitors pay for themselves?</h2>
+<ul><li>Purchase and installation: $14 000 + $3200 = $17 200</li><li>Loss savings: $1023.74 a year</li><li>Maintenance: $1000 a year</li><li>Net saving: <strong>$23.74 a year</strong></li></ul>
+<p>17 200 ÷ 23.74 = about <strong>725 years</strong>. Leave out maintenance and it is still almost 17 years.</p>
+<figure src="capacitor-payback.svg" alt="Cost to install is 17,200 dollars. Saving after ten years is 237 dollars.">After ten years, the saving is barely visible on the chart.</figure>
+<p>At $0.07 per kWh, $1023.74 is about 14 600 kWh a year, or a steady 1.7 kW. That is not much to work with.</p>
+<h2>There were too many capacitors</h2>
+<p>After the changes, the ETAP report shows the plant taking 791 kW from the utility and <strong>sending back 586 kvar</strong>. That is a leading power factor of about 0.80.</p>
+<p>Going that far past 1.0 is as bad as being lagging by the same amount. It adds current, pushes voltage up at light load and can upset a generator. The software was told to hold bus voltage, so that is all it did. Always check the power factor at the service as well.</p>
+<h2>When capacitors make sense</h2>
+<p>So when do capacitors make sense? When the utility charges for poor power factor, when a feeder or transformer needs room for more load, or when voltage is still low after the tap change. Put those benefits in the calculation, because loss savings alone won't carry it.</p>
+<h2>A better order</h2>
+<ol><li>Check the model against real measured voltages and loads.</li><li>Try the transformer taps, at both full load and light load.</li><li>Look for overloaded transformers and long or undersized cables.</li><li>Add capacitors last, sized for what is left. You will probably need fewer.</li><li>Before you buy them, check for harmonic resonance, especially in a plant with drives.</li><li>Price every change, then compare.</li></ol>
+<h2>What the original report got wrong</h2>
+<ul><li>It said the capacitors would pay off in about 15 years. Its own figures give about 725.</li><li>It called the cable and transformer changes inexpensive without pricing them. Tripling the conductors on three runs is a lot of cable and labour.</li><li>It sized the new transformer at 140 kVA. That isn't a common size. 150 kVA is the usual next step above 112.5.</li><li>It added capacitors before trying the tap, and ended up with too many. It didn't notice the leading power factor.</li></ul>
+<h2>Limits</h2>
+<p>This was a classroom model with supplied data. Tap changes on most plant transformers must be made with the transformer isolated and locked out. A real study should be done or reviewed by a qualified engineer.</p>
+<h2>Sources</h2>
+<ul><li>Study results and costs are from the original project below. The payback and tap calculations are new.</li></ul>

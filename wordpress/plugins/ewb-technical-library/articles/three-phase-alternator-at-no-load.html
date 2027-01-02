@@ -1,0 +1,27 @@
+title: How a generator makes voltage: speed, field current and saturation
+excerpt: Speed sets the frequency. Field current sets the voltage, until the iron fills up. Both show clearly in a no-load test.
+paper: My original Georgian College report for Electrical Machines (ELEC 2005), April 2019. Original title: Three Phase Alternator at No Load.
+
+<h2>The short answer</h2>
+<ul><li><strong>Frequency depends only on speed.</strong></li><li><strong>Voltage depends on speed and field current.</strong></li></ul>
+<p>Since frequency has to stay at 60 Hz, a power plant holds the speed steady and adjusts voltage with the field.</p>
+<h2>Speed and frequency</h2>
+<p><strong>Frequency = speed × poles ÷ 120</strong></p>
+<p>This machine has 4 poles, so 1800 rpm gives 60 Hz. The field was held near 0.57 A while the speed changed.</p>
+<table><thead><tr><th>Speed</th><th>Frequency, calculated</th><th>Frequency, measured</th><th>Phase voltage</th><th>Volts per 1000 rpm</th></tr></thead><tbody><tr><td>1500 rpm</td><td>50.0 Hz</td><td>49.96 Hz</td><td>94.9 V</td><td>63.3</td></tr><tr><td>1608 rpm</td><td>53.6 Hz</td><td>53.48 Hz</td><td>101.7 V</td><td>63.2</td></tr><tr><td>1708 rpm</td><td>56.9 Hz</td><td>56.81 Hz</td><td>108.0 V</td><td>63.2</td></tr><tr><td>1801 rpm</td><td>60.0 Hz</td><td>59.92 Hz</td><td>114.1 V</td><td>63.4</td></tr><tr><td>2002 rpm</td><td>66.7 Hz</td><td>66.58 Hz</td><td>126.8 V</td><td>63.3</td></tr></tbody></table>
+<p>Look at the last column. With the field held steady, voltage rises exactly in step with speed.</p>
+<h2>Field current and saturation</h2>
+<p>Now hold the speed at 1800 rpm and raise the field current.</p>
+<figure src="alternator-saturation.svg" alt="Phase voltage rises from 101 to 129 volts as field current goes from 0.46 to 0.82 amps. The curve flattens toward the right.">Field current went up 79%. Voltage went up only 28%.</figure>
+<p>The iron in the machine can only carry so much magnetism. As it fills up, each extra bit of field current does less. This is <strong>saturation</strong>. Running far into it heats the field winding for very little extra voltage.</p>
+<h2>Voltage with no field at all</h2>
+<p>With the field switch open, the machine still made 2.8 V. That comes from <strong>residual magnetism</strong>, a little magnetism left in the iron. Closing the switch brought it up to 111.5 V.</p>
+<p>So a spinning generator is never truly dead, even with its field off. Treat it as live until it has stopped and been locked out.</p>
+<h2>Line and phase voltage</h2>
+<p>Every pair of readings has the same ratio. For example, 211.0 ÷ 121.4 = 1.738, close to √3, or 1.732. That is how a wye connection behaves, and it is where 120/208 V comes from.</p>
+<h2>On a real generator</h2>
+<ol><li>Compare the no-load curve with the maker's curve. Needing more field current than before for the same voltage can mean shorted turns in the field.</li><li>If voltage is low but frequency is right, look at the field and regulator.</li><li>If both are low, look at the engine speed first.</li><li>Never run the field at full current with the machine stopped, unless the maker allows it. It can overheat with no cooling.</li></ol>
+<h2>What the original report got wrong</h2>
+<ul><li><strong>It said voltage rises because the alternator draws more current.</strong> It is the field's magnetism that raises the voltage. At no load, no output current flows.</li><li><strong>It said raising the field resistance raises the field current.</strong> It lowers it.</li><li><strong>It rounded the speeds before working out frequency,</strong> which made the measured values look further off than they were.</li><li><strong>It decided the rotor was cylindrical because it has four poles.</strong> Pole count doesn't prove that. Plenty of small four-pole machines have salient poles, so you have to look.</li></ul>
+<h2>Sources</h2>
+<ul><li>Readings are from the original report below. I recalculated every result.</li></ul>

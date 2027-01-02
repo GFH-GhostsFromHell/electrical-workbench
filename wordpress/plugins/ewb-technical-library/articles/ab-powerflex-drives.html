@@ -1,0 +1,28 @@
+title: How to wire remote start and stop to a PowerFlex drive
+excerpt: One jumper, four terminals and one setting. Plus the mistake that would send 120 V into a 24 V input.
+paper: My original Georgian College report for Electronic Motor Control, July 2020. Original title: AB PowerFlex Drives.
+
+<h2>The short answer</h2>
+<p>To run a PowerFlex 4 from remote buttons: take out the jumper between terminals 01 and 11, wire stop to 01, start to 02 and direction to 03, feed them from terminal 11, and set <strong>P036 to 1</strong> for three-wire control.</p>
+<h2>The wiring</h2>
+<figure src="drive-remote-wiring.svg" alt="Wiring diagram: terminal 11 feeds a normally closed stop button to 01, a normally open start button to 02 and a switch to 03.">For the SRC setting, using the drive’s own 24 V supply.</figure>
+<ul><li><strong>Stop is normally closed.</strong> A broken wire then stops the motor, which is the safe way to fail.</li><li><strong>Start is momentary.</strong> The drive remembers it, so no holding contact is needed.</li><li><strong>Direction</strong> is a maintained switch.</li></ul>
+<h2>The danger on our panel</h2>
+<figure src="drive-remote-panel.webp" alt="Blue start and stop control panel with a green start button, a red stop button and a selector switch. Printed text says all push buttons are 120 volts AC.">Read the small print: “All push buttons are 120 V AC.”</figure>
+<p><strong>The drive’s inputs are 24 V DC.</strong> These buttons are only switches, so they work on 24 V too. But if the 120 V control circuit is still connected to them, it goes straight into the drive. Check for voltage on the buttons before you land a wire, and never mix the two circuits in one station.</p>
+<p>The report said the drive’s optocouplers would protect it. They separate the input from the electronics. They don’t protect the input from five times its rated voltage.</p>
+<h2>SRC or SNK</h2>
+<p>A small switch on the drive sets how the inputs work. Terminal 11 gives out +24 V, so the inputs have to be set to accept it: <strong>SRC</strong>. On SNK, both ends of the circuit would be at 24 V and nothing would happen. It is the same idea as <a href="/sensors/">PNP and NPN sensors</a>.</p>
+<h2>What we saw</h2>
+<figure src="drive-remote-bench.webp" alt="Lab bench with the start and stop panel wired to the PowerFlex panel. The drive display reads P036.">The remote panel wired to the drive. The display is on P036, the setting that moves control to the buttons.</figure>
+<p>The motor ran from 0 to 1786 rpm, the same as from the keypad. Speed still came from the knob on the drive, because only start, stop and direction had been moved. The keypad’s start and reverse keys no longer worked.</p>
+<h2>Adding a remote speed knob</h2>
+<ol><li>Use a 1 kΩ to 10 kΩ potentiometer rated at least 2 W.</li><li>Wire its ends to 12 (+10 V) and 14 (common), and the middle to 13.</li><li>Set <strong>P038 to 2</strong>, for a 0–10 V signal. The report left this step out, and the knob does nothing without it.</li><li>Use shielded cable and keep it away from the motor leads.</li></ol>
+<h2>What the original report got wrong</h2>
+<ul><li><strong>Two-wire and three-wire control.</strong> The report said the difference is how many devices you can connect. The real difference is what happens <a href="/two-and-three-wire-control/">after a power failure</a>: a two-wire switch that is still on can start the motor again.</li><li><strong>It said SRC/SNK moves control from the keypad to remote.</strong> P036 does that. SRC/SNK only sets the input type.</li><li><strong>It called remote buttons a safety feature.</strong> A stop input on a drive is not an emergency stop and not a lockout.</li></ul>
+<h2>Check it before you leave</h2>
+<ol><li>Press stop while running. The motor must stop.</li><li>Lock out, take one stop wire off, and power up again. The motor must refuse to start. Lock out and put the wire back.</li><li>Switch the power off and on with the motor running. It must stay off.</li><li>Check direction with the load uncoupled.</li><li>Write down every setting you changed.</li></ol>
+<h2>More than one drive</h2>
+<p>If one button controls several drives, join their terminal 04 commons. The manual warns against doing that in SNK mode, because a drive that loses power can make the others run.</p>
+<h2>Sources</h2>
+<ul><li>Wiring, readings and photos: the original report below.</li><li>Allen-Bradley PowerFlex 4 Quick Start and User Manual, for terminals and parameter options. Check the edition that matches your drive.</li></ul>

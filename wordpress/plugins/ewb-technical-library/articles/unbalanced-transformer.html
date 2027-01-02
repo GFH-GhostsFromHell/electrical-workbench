@@ -1,0 +1,27 @@
+title: One small transformer in a three-phase bank: what goes wrong
+excerpt: Two 250 VA units and one 60 VA unit, all with the same load. One phase sagged to 81 V and the small one ran at 284%.
+paper: My original Georgian College report for Power Transmission and Distribution 2 (ELEC 3009), December 2020. Original title: Unbalanced Transformer.
+
+<h2>The short answer</h2>
+<p>When you build a three-phase bank from single transformers, they have to match in <strong>VA and impedance</strong>. Put in one that is too small and its phase sags, motors run hot, and the small unit burns out.</p>
+<p>This one was done in simulation software, LVSIM, not on real equipment. That is just as well.</p>
+<h2>The result</h2>
+<figure src="unbalanced-bank-volts.svg" alt="Bar chart: no load 119.6 volts. At full load the 60 VA unit gives 81.1 volts, and the two 250 VA units give 111.2 and 111.4.">The same 57 Ω load on every phase.</figure>
+<table><thead><tr><th>Unit</th><th>No load</th><th>Loaded</th><th>Regulation</th></tr></thead><tbody><tr><td>A: 60 VA</td><td>120.2 V</td><td>81.1 V</td><td>48.2%</td></tr><tr><td>B: 250 VA</td><td>119.1 V</td><td>111.2 V</td><td>7.1%</td></tr><tr><td>C: 250 VA</td><td>119.5 V</td><td>111.4 V</td><td>7.3%</td></tr></tbody></table>
+<h2>Why the small one sagged</h2>
+<p>Here is the surprising part. On paper the small one has the <em>lower</em> impedance: 8.0% against 9.9%. So why is it worse?</p>
+<p>Because percent impedance is a share of the unit’s <strong>own</strong> rating. In ohms, the small one is 59 Ω and the large ones are 17. Put the same load on both, and ohms are what count.</p>
+<p><strong>You can’t compare two percent impedances unless the ratings are the same.</strong> Convert them to ohms, or <a href="/per-unit-system-worked-example/">to a common base</a>.</p>
+<h2>Why it would burn out</h2>
+<figure src="unbalanced-bank-loading.svg" alt="Bar chart of loading: the 60 VA unit at 284 percent, and the two 250 VA units at 94 percent.">Secondary current against each unit’s rating.</figure>
+<p>Heat in the winding follows the square of the current. At 2.84 times rated current that is 2.84² = <strong>8 times</strong> the normal heat.</p>
+<h2>What it does to everything else</h2>
+<ul><li><strong>Motors:</strong> even a few percent of voltage unbalance makes a three-phase motor run much hotter. This is about 20% on the line-to-neutral voltages.</li><li><strong>Single-phase loads on phase A:</strong> 81 V. Contactors chatter and electronics shut down.</li><li><strong>Protection:</strong> the main breaker sees a normal load. Only the small transformer knows.</li></ul>
+<h2>Could we have predicted it?</h2>
+<p>Yes, from a short-circuit test and nothing else. For units B and C the calculation gave 112.1 V, against 111.2. For unit A it gave 89.3 V, against 81.1. It is rougher there, but it is plenty to say no before you connect anything.</p>
+<h2>Before you replace one unit in a bank</h2>
+<ol><li>Match the VA rating.</li><li>Match the percent impedance on the nameplate as closely as you can.</li><li>Match the voltage, the taps and the tap setting.</li><li>Check the polarity of each unit.</li><li>Load it gradually and compare all three phase voltages and currents.</li></ol>
+<h2>What the original report got wrong</h2>
+<ul><li><strong>It blamed the gaps on the real world differing from theory.</strong> This was a simulation. The gap comes from the simplified calculation.</li><li><strong>Its graph has only two points per line,</strong> no load and full load, so it can’t show the shape in between.</li><li><strong>It lists the power factor of transformer C as 0.945.</strong> Its angle, 46.29°, means 0.691.</li></ul>
+<h2>Sources</h2>
+<ul><li>Simulated readings are from the original report below. Heat and unbalance are worked out from them.</li></ul>

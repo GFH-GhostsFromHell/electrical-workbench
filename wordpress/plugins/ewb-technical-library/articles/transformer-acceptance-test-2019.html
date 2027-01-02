@@ -1,0 +1,34 @@
+title: Pass or fail? Testing a 300 VA transformer with open-circuit and short-circuit tests
+excerpt: Three quick tests give a transformer's core loss, impedance, efficiency and voltage regulation. This one fails two of its four limits.
+paper: My original Georgian College report for Power Transmission and Distribution (ELEC 2023), March 2019, written with a classmate. Original title: Transformer Acceptance Test.
+
+<h2>The result</h2>
+<p>This 300 VA, 120 V to 240 V transformer does not pass. Impedance is a little too low and core loss is a little too high. Efficiency and voltage regulation are fine.</p>
+<table><thead><tr><th>Check</th><th>Result</th><th>Limit in the lab</th><th>Verdict</th></tr></thead><tbody><tr><td>Impedance</td><td>3.3%</td><td>3.5% to 4.5%</td><td><strong>Fail</strong></td></tr><tr><td>Core loss</td><td>4.5% of rating</td><td>Under 4.0%</td><td><strong>Fail</strong></td></tr><tr><td>Efficiency</td><td>90.4%</td><td>Over 90%</td><td>Pass</td></tr><tr><td>Voltage regulation</td><td>3.1%</td><td>Under 5.0%</td><td>Pass</td></tr></tbody></table>
+<h2>The three tests</h2>
+<table><thead><tr><th>Test</th><th>Primary voltage</th><th>Primary current</th><th>Primary power</th><th>Secondary</th></tr></thead><tbody><tr><td>Loaded</td><td>120 V</td><td>1.497 A</td><td>176.8 W</td><td>235.3 V, 0.678 A, 159.8 W</td></tr><tr><td>Open circuit</td><td>121 V</td><td>0.298 A</td><td>13.46 W</td><td>242.6 V</td></tr><tr><td>Short circuit</td><td>4.04 V</td><td>2.543 A</td><td>10.13 W</td><td>Shorted</td></tr></tbody></table>
+<h2>Which test gives which loss</h2>
+<figure src="transformer-equivalent-circuit.webp" alt="Equivalent circuit with series resistance and reactance, and a shunt core branch.">The model behind the tests. The series parts are the windings. The shunt parts are the core. Drawn for the report.</figure>
+<ul><li><strong>Open circuit gives core loss.</strong> The core sees full voltage, but almost no current flows in the windings. Nearly all of the 13.46 W is lost in the steel.</li><li><strong>Short circuit gives copper loss.</strong> About 4 V is enough to push full current through the windings. The core is barely magnetized, so nearly all of the 10.13 W is lost in the copper.</li></ul>
+<p>The report swapped these and used 10.13 W as core loss. That is an easy mistake to make, and it hides which part of the transformer is losing the power.</p>
+<h2>Working it out</h2>
+<h3>Core loss</h3>
+<p>13.46 ÷ 300 = 4.5% of the rating. The report divided by the input power instead. The lab's limit doesn't say which to use, but 13.46 W is over 4% either way.</p>
+<h3>Impedance</h3>
+<p>Rated primary current is 300 ÷ 120 = 2.5 A. The test ran at 2.543 A, so scale the voltage: 4.04 × 2.5 ÷ 2.543 = 3.97 V. Then 3.97 ÷ 120 = 3.3%.</p>
+<h3>Winding resistance and reactance</h3>
+<ul><li>Resistance: 10.13 ÷ 2.543² = 1.57 Ω</li><li>Apparent power: 4.04 × 2.543 = 10.27 VA</li><li>Reactive power: √(10.27² − 10.13²) = 1.71 VAR</li><li>Reactance: 1.71 ÷ 2.543² = 0.26 Ω</li></ul>
+<p>The report had 1.335 Ω of reactance. It missed the square root and divided by the current instead of the current squared.</p>
+<h2>Do the losses add up?</h2>
+<p>The loaded test lost 176.8 − 159.8 = 17.0 W. Now predict it from the other two tests:</p>
+<ul><li>Core loss, adjusted from 121 V to 120 V: 13.2 W</li><li>Copper loss at 1.497 A: 1.497² × 1.57 = 3.5 W</li><li>Total: 16.7 W</li></ul>
+<p>That is within 0.3 W of the measured loss, so the readings can be trusted.</p>
+<figure src="transformer-losses-2019.svg" alt="Predicted loss 16.7 watts, measured loss 17.0 watts.">Core loss is most of the total at this load.</figure>
+<h2>It was not really a full-load test</h2>
+<p>The load drew 0.678 A, but rated secondary current is 300 ÷ 240 = 1.25 A. That is only 54% load. Using the measured losses at full load, with a resistive load:</p>
+<ul><li>Copper loss: 2.5² × 1.57 = 9.8 W</li><li>Efficiency: 300 ÷ (300 + 9.8 + 13.2) = 92.9%</li><li>Voltage regulation: about 3.4%</li></ul>
+<p>Both still pass. Check the load current before you write "full load" on a test sheet.</p>
+<h2>What the original report got wrong</h2>
+<p>Its conclusion said voltage regulation failed and core loss passed. Its own results table shows the opposite.</p>
+<h2>Sources</h2>
+<ul><li>Readings and limits are from the original report below. I recalculated every result. The limits belong to that lab exercise. They are not a standard.</li></ul>

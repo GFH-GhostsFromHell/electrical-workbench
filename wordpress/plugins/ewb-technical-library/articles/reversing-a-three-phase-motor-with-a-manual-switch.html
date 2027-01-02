@@ -1,0 +1,23 @@
+title: Reversing a three-phase motor by hand with a drum switch
+excerpt: Swap any two leads and the motor turns the other way. Here is which two our drum switch really swaps.
+paper: My original Georgian College report for Electrical Systems and Control (ELEC 1002), June 2018, written with two lab partners. Original title: Reversing a 3 Phase Motor Using a Full Voltage Manual Switch.
+
+<h2>The short answer</h2>
+<p>A three-phase motor turns the other way when you swap <strong>any two</strong> of its three leads. A drum switch does the swap with a handle. Stop fully before you reverse, and keep a starter with an overload ahead of it.</p>
+<h2>What the switch does</h2>
+<figure src="drum-switch-three-phase.svg" alt="Contact diagrams for reverse and forward. Motor leads 1 and 2 trade supplies. Lead 3 stays on T3.">Worked out from the contact chart and our wiring diagram.</figure>
+<p>In reverse, the switch joins 1–2, 3–4 and 5–6. In forward it joins 1–3, 2–4 and 5–6. Follow the wires through and only the first two motor leads trade places. The third never changes.</p>
+<figure src="drum-switch-label.webp" alt="Square D 2601 AG2 drum switch label with reverse, off and forward positions. 2 horsepower at 200 to 575 volts three phase.">The same switch is rated 2 hp for three-phase motors from 200 to 575 V.</figure>
+<p>The contact chart is different for other drum switches. Ring out yours with an ohmmeter in all three positions before you wire it.</p>
+<h2>Don’t flip it at speed</h2>
+<p>A single-phase motor ignores a quick flip, as in <a href="/manual-motor-starter-forward-and-reverse/">the last lab</a>. A three-phase motor doesn’t. It slams into reverse right away. The current is as high as a start or higher, and the shaft, coupling and load take the shock. Go to off, wait for a stop, then reverse.</p>
+<h2>Choosing the overload</h2>
+<p>Look up the motor’s full-load amps in the chart for your starter, and use the heater that row gives. Don’t multiply by 1.25 or 1.15 first unless the chart’s own instructions say to. The maker has already allowed for the trip point.</p>
+<p>You need one heater for each phase. If a fuse blows and the motor runs on two lines, the current in those two rises, and you want both of them watched.</p>
+<h2>What the original report got wrong</h2>
+<ul><li><strong>It said L1 and L3 are swapped.</strong> By the contact chart and the wiring diagram, it is the first two, L1 and L2. The motor reverses either way, but it matters when you are tracing a fault.</li><li><strong>It multiplied by a “service factor” of 1.25</strong> in one answer, then listed the service factor as 1.15 in the same line. It did this for a 3 A example and got heater B5.50. For the real 1.3–1.7 A motor it read the chart directly and got B2.40, which matched the one installed.</li><li><strong>It described the heater as a melting alloy and then as a bimetal strip.</strong> Those are two different kinds of overload.</li><li><strong>It listed a single-pole starter.</strong> A three-phase motor needs a three-pole one.</li><li><strong>1425 rpm looks like the 50 Hz speed.</strong> A four-pole motor at 60 Hz runs near 1725 rpm. Current can differ too, so read the 60 Hz side of the nameplate.</li></ul>
+<h2>Wiring it, step by step</h2>
+<ol><li>Lock out the disconnect and prove all three phases dead.</li><li>Ring out the drum switch and write down what closes.</li><li>Wire starter to drum switch, and drum switch to motor. Connect the ground.</li><li>Uncouple the load if going backward could damage it.</li><li>Bump the motor and check the direction. If forward is wrong, swap two leads at the motor, not inside the switch.</li><li>Label the handle to match the real direction.</li></ol>
+<p>For push-button reversing, see <a href="/reversing-a-three-phase-motor/">the version with two contactors</a>.</p>
+<h2>Sources</h2>
+<ul><li>Wiring diagram, contact chart and nameplate values: the original report below.</li></ul>

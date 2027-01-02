@@ -1,0 +1,26 @@
+title: Series resonance: finding the frequency where a coil and capacitor cancel out
+excerpt: At one frequency, only the resistor is left. See it in lab readings, and see how one odd result exposed the wrong part in the circuit.
+paper: My original Georgian College report for AC Circuit Fundamentals (ELEC 1001), July 2018, written with a classmate. Original title: Resonance of a Series RLC Circuit.
+
+<h2>The short answer</h2>
+<p>A coil's reactance rises with frequency and a capacitor's falls. Where they are equal, they cancel, and only resistance limits the current. That is resonance:</p>
+<p><strong>f = 1 ÷ (2π × √(L × C))</strong></p>
+<h2>Calculated and measured</h2>
+<table><thead><tr><th>Coil</th><th>Capacitor</th><th>Calculated</th><th>Measured</th><th>Difference</th></tr></thead><tbody><tr><td>25 mH</td><td>0.047 µF</td><td>4.64 kHz</td><td>4.38 kHz</td><td>−6%</td></tr><tr><td>25 mH</td><td>0.0047 µF</td><td>14.7 kHz</td><td>14.0 kHz</td><td>−5%</td></tr><tr><td>50 mH</td><td>0.001 µF</td><td><strong>22.5 kHz</strong></td><td>29.8 kHz</td><td><strong>+32%</strong></td></tr></tbody></table>
+<h2>The odd one out</h2>
+<p>Two results are about 5% low, which normal part tolerance can explain. The third is 32% high, which tolerance can't.</p>
+<p>Try it with a 25 mH coil instead of 50 mH. The formula gives 31.8 kHz, and the measured value is 6% below that, just like the other two. So the 25 mH coil was most likely still in the circuit.</p>
+<p>The report listed 31.8 kHz beside 50 mH, which hid the problem. When one reading breaks a pattern, check the parts before you blame the theory.</p>
+<h2>Sweeping the frequency</h2>
+<p>This circuit had 1000 Ω, 25 mH and 0.047 µF in series on 5 V.</p>
+<figure src="series-rlc-circuit.webp" alt="Schematic of a source with a 1000 ohm resistor, 25 millihenry coil and 0.047 microfarad capacitor in series.">The circuit, from the report. The source was set to 5 V for the readings below.</figure>
+<table><thead><tr><th>Frequency</th><th>Coil reactance</th><th>Capacitor reactance</th><th>Impedance</th><th>Current, calculated</th><th>Current, measured</th></tr></thead><tbody><tr><td>1 kHz</td><td>157 Ω</td><td>3386 Ω</td><td>3380 Ω</td><td>1.48 mA</td><td>1.40 mA</td></tr><tr><td>2 kHz</td><td>314 Ω</td><td>1693 Ω</td><td>1703 Ω</td><td>2.94 mA</td><td>3.00 mA</td></tr><tr><td>3 kHz</td><td>471 Ω</td><td>1129 Ω</td><td>1197 Ω</td><td>4.18 mA</td><td>4.40 mA</td></tr><tr><td><strong>4.64 kHz</strong></td><td>729 Ω</td><td>729 Ω</td><td><strong>1000 Ω</strong></td><td><strong>5.00 mA</strong></td><td>5.00 mA near 4.4 kHz</td></tr><tr><td>6 kHz</td><td>942 Ω</td><td>564 Ω</td><td>1069 Ω</td><td>4.68 mA</td><td>4.60 mA</td></tr><tr><td>10 kHz</td><td>1571 Ω</td><td>339 Ω</td><td>1587 Ω</td><td>3.15 mA</td><td>3.00 mA</td></tr><tr><td>20 kHz</td><td>3142 Ω</td><td>169 Ω</td><td>3136 Ω</td><td>1.59 mA</td><td>1.40 mA</td></tr></tbody></table>
+<ul><li><strong>Below resonance</strong> the capacitor dominates and current leads.</li><li><strong>At resonance</strong> impedance is lowest and current is highest. Voltage and current are in step.</li><li><strong>Above resonance</strong> the coil dominates and current lags.</li></ul>
+<figure src="series-resonance.svg" alt="Coil reactance rises and capacitor reactance falls with frequency. They cross at 4.64 kilohertz, where impedance is lowest at 1000 ohms.">Calculated from the part values.</figure>
+<h2>Why it matters in a plant</h2>
+<p>Power factor capacitors and the supply transformer can also resonate. If they do it near a harmonic made by drives, such as the 5th or 7th, currents and voltages can grow large enough to blow fuses, damage capacitors and overheat equipment. That is why a harmonic check comes before adding capacitors.</p>
+<p>In a circuit with little resistance, the voltage across the coil or the capacitor can be many times the supply voltage. Don't assume the supply voltage is the most you will find.</p>
+<h2>What the original report got wrong</h2>
+<ul><li>The 50 mH calculation used 25 mH, as shown above.</li><li>It said the measured resonance matched the ideal because some reactance was left over. At true resonance, none is left.</li><li>Coil voltages from 7 to 20 kHz all read 5.20 V because the scope had run out of range, as the report notes. Don't use the coil reactances worked out from them.</li></ul>
+<h2>Sources</h2>
+<ul><li>Measurements are from the original report below. I recalculated every value from the part ratings.</li></ul>

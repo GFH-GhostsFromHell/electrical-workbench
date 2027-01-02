@@ -1,0 +1,29 @@
+title: How a simple SCR drive controls a DC motor's speed
+excerpt: The knob changes only the armature voltage. The field stays the same. Scope pictures show how the drive does it by chopping the AC wave.
+paper: My original Georgian College report for Electronic Motor Control, May 2020. Original title: DC Motor Drives.
+
+<h2>The short answer</h2>
+<p>A small DC drive turns AC into pulses of DC. It changes speed by choosing how much of each half-wave reaches the <strong>armature</strong>. The <strong>field</strong> gets a steady voltage the whole time. More armature voltage means more speed.</p>
+<h2>The readings</h2>
+<p>The drive was a Dart 125 series running a 175 W shunt motor from 120 V AC.</p>
+<table><thead><tr><th>Speed knob</th><th>Armature</th><th>Field</th></tr></thead><tbody><tr><td>0</td><td>0 V</td><td>106.5 V</td></tr><tr><td>3</td><td>21.5 V</td><td>106.2 V</td></tr><tr><td>7</td><td>85.4 V</td><td>106.0 V</td></tr><tr><td>10</td><td>100.6 V</td><td>106.0 V</td></tr></tbody></table>
+<figure src="dc-drive-voltages.svg" alt="Armature voltage rises from 0 to 100.6 volts as the knob goes from 0 to 10. Field voltage stays at 106 volts.">Only one line moves.</figure>
+<h2>How the SCR does it</h2>
+<p>An SCR is a switch that stays off until it gets a small pulse at its gate. Then it conducts until the current falls to zero at the end of the half-wave.</p>
+<ul><li><strong>Fire it late</strong> and only the tail of the wave gets through. Low voltage, low speed.</li><li><strong>Fire it early</strong> and most of the wave gets through. High voltage, high speed.</li></ul>
+<figure src="dc-drive-scope-slow.webp" alt="Scope screen at knob position 3. A tall green field wave, and a low purple armature wave with short steps.">Knob at 3. Green is the field: a full row of humps. Purple is the armature, with only a small slice let through.</figure>
+<figure src="dc-drive-scope-fast.webp" alt="Scope screen at knob position 7. The purple armature wave jumps up early and follows the green humps down.">Knob at 7. The SCR fires much earlier, so most of each hump gets through.</figure>
+<h2>Why the field matters</h2>
+<p>A shunt motor's speed depends on armature voltage ÷ field strength. With a steady field, speed follows the armature voltage.</p>
+<p><strong>Never open the field while the armature is powered.</strong> With almost no field, a lightly loaded motor can speed up until it comes apart. Good drives shut down when they lose the field.</p>
+<h2>The adjustments</h2>
+<table><thead><tr><th>Trim pot</th><th>What it does</th></tr></thead><tbody><tr><td>Min and Max</td><td>Set the speed at each end of the knob</td></tr><tr><td>IR Comp</td><td>Adds voltage as load rises, so speed doesn't sag. Too much makes the motor surge.</td></tr><tr><td>Current limit</td><td>Caps the torque and protects the motor and drive</td></tr></tbody></table>
+<h2>The shock hazard people miss</h2>
+<p>Small drives often have <strong>no isolation</strong> from the AC line. In the lab, the circuit common measured −9.8 V DC to ground, but that low number doesn't make it safe. Parts of the board, the speed pot wiring and the motor leads can be at line voltage.</p>
+<ul><li>Don't connect a grounded scope or a PLC signal straight to the drive. Use isolated inputs or differential probes.</li><li>Treat the control wiring as line voltage.</li><li>Turn the power off and lock it out before you touch the trim pots, unless you have an insulated tool and approval to work on it live.</li></ul>
+<h2>Reversing the motor</h2>
+<p>Swap the armature leads, but only after the motor has stopped. Reversing at speed is plugging, and the current can destroy the drive and motor. The drive manual uses a switch with a blocked centre position so nobody can flip straight across.</p>
+<h2>What the original report got wrong</h2>
+<ul><li><strong>The two columns are swapped.</strong> The meter pictures show E2, the armature, going from 0 to 100.6 V. The table lists that as the field.</li><li><strong>One value is from the wrong channel.</strong> The 91.17 V listed for position 10 is the SCR test point. The field was 106.0 V.</li><li><strong>It said capacitors smooth the output.</strong> The pictures show they don't. The motor's own winding smooths the current.</li><li><strong>It said position 3 is 70% of full speed.</strong> Position 3 gives 21.5 V, about a fifth of the voltage at position 10.</li></ul>
+<h2>Sources</h2>
+<ul><li>Readings and scope pictures are from the original report below. They were supplied by the college, because the lab was done remotely.</li></ul>

@@ -1,0 +1,22 @@
+title: Coils in series and parallel, and a typing error that cost 90% of the answer
+excerpt: The report said three coils in series measured 18 mH. They measured 180. The handwritten data sheet shows why.
+paper: My original Georgian College report for AC Circuit Fundamentals (ELEC 1001), June 2018, written with a lab partner. Original title: Series and Parallel Inductors.
+
+<h2>The short answer</h2>
+<p>Coils combine the same way resistors do. In <strong>series</strong>, add them up. In <strong>parallel</strong>, the total is smaller than the smallest one. This holds as long as they aren’t close enough for their magnetic fields to mix.</p>
+<h2>What we measured</h2>
+<p>We used coils of 25, 50 and 100 mH, fed with 5 V at 2 kHz. Measure the current, divide to get ohms, then divide by 2π × 2000 to get inductance. In series: 5 ÷ 0.002216 = 2256 Ω, which is 179.5 mH.</p>
+<table><thead><tr><th>Circuit</th><th>Current</th><th>Measured</th><th>Formula</th></tr></thead><tbody><tr><td>Series</td><td>2.216 mA</td><td>179.5 mH</td><td>175 mH</td></tr><tr><td>Parallel</td><td>21.67 mA</td><td>18.4 mH</td><td>14.3 mH</td></tr><tr><td>Our design</td><td>5.411 mA</td><td>73.5 mH</td><td>58.3 mH</td></tr></tbody></table>
+<figure src="inductor-networks.svg" alt="Bar chart comparing formula and measured values: series 175 and 179.5 millihenries, parallel 14.3 and 18.4, design 58.3 and 73.5.">Blue is the formula. Orange is what we measured.</figure>
+<p>Series came out within 3%. The other two read more than 25% high. This method counts <em>all</em> the opposition as inductance, including the copper in the coils and the meter itself. When the total is small, as in parallel, that error is a bigger share. I can’t fully explain the third one that way, so one of the coils may be off its marking.</p>
+<h2>The design problem</h2>
+<p>We were asked for 60 mH from those three coils. Ours was 25 mH in series with the other two in parallel:</p>
+<figure src="inductor-design-circuit.svg" alt="Circuit diagram: a 25 millihenry coil in series with 50 and 100 millihenry coils in parallel.">Redrawn from the sketch on my data sheet.</figure>
+<p>50 and 100 in parallel: (50 × 100) ÷ (50 + 100) = 33.3 mH. Add 25 and you get 58.3 mH, which is within 3% of the target.</p>
+<h2>What went wrong in the report</h2>
+<ul><li><strong>The series current was mistyped.</strong> The data sheet at the back says 2.216 mA. The typed table says 2.120.</li><li><strong>The series inductance lost a digit.</strong> It says 18.20 mH. It should be about 180.</li><li><strong>25 + 50 + 100 was added up as 125.</strong> It is 175.</li><li><strong>The parallel formula was worked out as 19.3 mH.</strong> It is 14.3.</li><li><strong>The design error was given as 5.7%.</strong> From the current on the data sheet, it is about 26%.</li></ul>
+<p>Every one of these would have been caught by one question: <strong>does this make sense?</strong> Three coils in series can’t come to less than the biggest one.</p>
+<h2>When the simple rule fails</h2>
+<p>Put two coils close together, or on the same core, and each one’s field passes through the other. Then the total depends on which way round they are connected. That is a nuisance here, and the whole point of <a href="/transformer-polarity-and-autotransformer/">a transformer</a>.</p>
+<h2>Sources</h2>
+<ul><li>Currents are from the handwritten data sheet at the end of the original report below. Everything else is recalculated from them.</li></ul>

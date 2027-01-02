@@ -1,0 +1,28 @@
+title: Building an elevator controller on an Arduino, and why a real one needs more
+excerpt: Three floors, two stop buttons and a circuit board. Plus the difference between a stop in software and a stop you can trust.
+paper: My original Georgian College report for Intro to Microprocessors (COMP 2123), December 2019. Original title: Project 2, Elevator Controller.
+
+<h2>The short answer</h2>
+<p>An elevator controller remembers who called, decides where to go next, and watches where the car is. A small Arduino can do all of that. What it <strong>can’t</strong> do is be the safety system.</p>
+<h2>What I built</h2>
+<figure src="elevator-board.webp" alt="3D view of a black circuit board with places for buttons, lights, resistor packs and a small Arduino.">The board I designed for it, as a 3D drawing. The project was shown working on a breadboard.</figure>
+<ul><li>Three call buttons in the car, and one on each floor.</li><li>A switch at each floor to say the car has arrived.</li><li>Lights in the car and on each floor.</li><li>A master stop and an emergency stop.</li><li>A log of every trip, printed at the end of the day.</li></ul>
+<h2>Which floor first?</h2>
+<p>Say the car is at floor 2, and people call 3, then 1, then 2.</p>
+<figure src="elevator-order.svg" alt="Bar chart of floors travelled: in the order of request 4, in one sweep 3.">Small here. In a 30 floor building it is enormous.</figure>
+<p>Go in the order they called, and you travel 1 + 2 + 1 = 4 floors. Real elevators <strong>sweep</strong> instead. They keep going in one direction and stop on the way, then turn around. Here that is 3, then 2, then 1, which is 3 floors.</p>
+<p>My report says it does both, in two places. It can’t. The program code is the only way to know which it really did.</p>
+<h2>Two kinds of stop</h2>
+<table><thead><tr><th>Button</th><th>What it did</th></tr></thead><tbody><tr><td>Emergency stop</td><td>Stop right here and stay</td></tr><tr><td>Master stop</td><td>Stop, then go to floor 1</td></tr></tbody></table>
+<p>The second one is what firefighters use. But it isn’t a stop, because it <em>moves the car</em>. So call it “recall.” If both are pressed, the emergency stop has to win.</p>
+<h2>Why a real one needs more</h2>
+<p>In this project, the stop button asked the program to stop. If the program freezes, nobody is listening.</p>
+<p>A real elevator has a <strong>safety chain</strong>: door switches, overspeed, top and bottom limits and the stop button, all in series, wired straight to the contactor. Open any one and the motor loses power and the brake drops. No software is involved. The computer is only told about it afterward.</p>
+<p>It is the same rule for any machine: <strong>an emergency stop cuts the power by itself, and the program doesn’t get a vote.</strong></p>
+<h2>Tips if you build one</h2>
+<figure src="elevator-board-traces.webp" alt="Circuit board layout with red and blue copper tracks connecting the buttons, lights and Arduino.">The copper tracks. Red is on top and blue is underneath.</figure>
+<ul><li><strong>Pull-down resistors</strong> on every button. Without one, an open input floats and reads anything.</li><li><strong>Debounce.</strong> A button bounces for a few thousandths of a second and looks like several presses.</li><li><strong>Interrupts:</strong> a Nano has only two pins for the fast kind, 2 and 3. Use them for the stops.</li><li><strong>Don’t wait in a delay.</strong> Nothing else runs while it waits.</li><li><strong>Saving logs:</strong> the built-in memory is rated for about 100 000 writes in each spot. Save once a trip, and not every loop.</li><li><strong>Two floor switches on at once?</strong> That is a fault. Stop and say so.</li></ul>
+<h2>What the original report got wrong</h2>
+<ul><li><strong>It describes two different orders for the floors,</strong> as above.</li><li><strong>Its emergency stop was only software.</strong></li><li><strong>It says the master stop “stops the elevator.”</strong> Then it sends it to floor 1.</li><li><strong>It doesn’t say what happens if a floor switch fails.</strong></li><li>The 10 million units sold on the spot were, sadly, a joke.</li></ul>
+<h2>Sources</h2>
+<ul><li>The design and board drawings are from the original report below.</li></ul>

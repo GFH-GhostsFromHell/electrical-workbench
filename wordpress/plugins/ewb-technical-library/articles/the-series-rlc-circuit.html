@@ -1,0 +1,23 @@
+title: How a 5 volt supply put 7 volts across a capacitor
+excerpt: In a series RLC circuit, one part can have more voltage than the supply. It isn’t free energy, and it can break things.
+paper: My original Georgian College report for AC Circuit Fundamentals (ELEC 1001), July 2018, written with a lab partner. Original title: The Series RLC Circuit.
+
+<h2>The short answer</h2>
+<p>With a coil and a capacitor in series, their voltages point in opposite directions and mostly cancel. Each one can be large while the supply only sees the small difference. The parts still feel the full voltage.</p>
+<h2>What we measured</h2>
+<figure src="rlc-voltages.svg" alt="Bar chart: supply 5.00 volts, resistor 4.61, coil 4.96, capacitor 7.00.">560 Ω, 25 mH and 0.047 µF at 4.5 kHz.</figure>
+<p>Straight adding gives 16.6 V. Now do it properly. The capacitor and coil oppose each other, so take the difference first: 7.00 − 4.96 = 2.04 V.</p>
+<figure src="rlc-voltage-triangle.svg" alt="Right triangle: resistor 4.61 volts across, 2.04 volts left over from the capacitor and coil, supply 5.0 volts on the slope.">What is left after the coil and capacitor cancel.</figure>
+<p>√(4.61² + 2.04²) = <strong>5.04 V</strong>. That matches the 5 V supply.</p>
+<h2>Which one wins?</h2>
+<table><thead><tr><th>Capacitor, frequency</th><th>Bigger reactance</th><th>Current</th></tr></thead><tbody><tr><td>1.0 µF, 3 kHz</td><td>Coil: 471 against 53 Ω</td><td>Lags, by 37°</td></tr><tr><td>0.047 µF, 3 kHz</td><td>Capacitor: 1129 against 471 Ω</td><td>Leads, by 48°</td></tr><tr><td>0.047 µF, 4.5 kHz</td><td>Nearly even: 753 against 707 Ω</td><td>Leads a little</td></tr></tbody></table>
+<p>The last one is close to <a href="/resonance-of-a-series-rlc-circuit/">resonance</a>, where they cancel completely and only the resistor limits the current. For these parts that is at about 4.64 kHz.</p>
+<h2>Why this matters on real systems</h2>
+<ul><li><strong>Voltage ratings.</strong> A capacitor in a series circuit may need a rating well above the supply.</li><li><strong>Harmonics.</strong> A capacitor bank and the supply transformer form a circuit like this. If a harmonic lands on its resonant frequency, fuses blow and capacitors fail. That is why some banks have a tuning reactor.</li><li><strong>Measuring.</strong> Don’t assume the highest voltage in a panel is the supply voltage.</li></ul>
+<h2>Two tests that don’t add up</h2>
+<p>The first two tests both come to 4.28 V instead of 5. For the third, the report says we checked the supply again after changing the frequency, and that is the one that works. The likely reason is that the supply had sagged, or wasn’t set to 5 V once the circuit was connected.</p>
+<p>The general rule: <strong>set the supply with the load connected, and read it again at every step.</strong></p>
+<h2>What the original report got wrong</h2>
+<ul><li><strong>It put volts over ohms in its angle formula.</strong> Use volts with volts, or ohms with ohms.</li><li><strong>It explained the 15% error as parts not being exactly 90° apart.</strong> That is a small effect. The supply voltage is a better suspect.</li><li><strong>It explained the 7 V by saying RMS isn’t instantaneous.</strong> The real reason is the cancelling, which it does mention next.</li><li><strong>It gave one capacitor answer with no unit,</strong> “76.58.”</li></ul>
+<h2>Sources</h2>
+<ul><li>Measurements are from the original report below. Totals and the resonant frequency are recalculated.</li></ul>

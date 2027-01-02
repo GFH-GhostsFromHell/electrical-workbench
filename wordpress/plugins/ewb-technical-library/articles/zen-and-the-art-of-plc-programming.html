@@ -1,0 +1,27 @@
+title: What a PLC really does, and how fast it has to be
+excerpt: It reads, thinks and writes, over and over. Here is how to tell whether that is quick enough for your machine.
+paper: My original Georgian College lab report for Electrical Systems and Control (ELEC 1002), August 2018, written with two lab partners. Original title: Zen and the Art of PLC Programming.
+
+<h2>The short answer</h2>
+<p>A PLC is a small computer that replaces a wall of relays. It repeats three steps forever: read the inputs, run the program, set the outputs. If something happens and is gone between two reads, the PLC never knew.</p>
+<h2>The trainer</h2>
+<figure src="plc-trainer-panel.webp" alt="Training panel on a wall: coloured pilot lights and a sensor at the top, a small cream coloured PLC with a screen, relays and a timer, and rows of terminals.">The PLC is the cream box with the green screen. Beside it are the relay and timer it can replace.</figure>
+<p>Ours was an Omron ZEN, a small “smart relay.” It costs about the same as a few relays and timers, and does the work of dozens.</p>
+<h2>The scan</h2>
+<figure src="plc-scan.svg" alt="Three steps in a loop: read every input, run the program, write every output, and start again.">One trip around is a scan.</figure>
+<p>Two things follow from this that surprise people:</p>
+<ul><li><strong>Inputs are frozen during the program.</strong> A button pressed halfway through waits for the next scan.</li><li><strong>The last line wins.</strong> If two rungs control the same output, only the last one counts. Use each output once.</li></ul>
+<h2>Is it fast enough?</h2>
+<p>Say a scan takes 10 ms. A bottle 60 mm wide on a belt moving 1 metre a second blocks a sensor for 60 ms. That is six scans. No problem.</p>
+<p>Now a 5 mm label mark on the same belt: 5 ms. The PLC can miss it completely. You would need a fast input, a longer mark, or a slower belt.</p>
+<p><strong>Rule of thumb:</strong> the signal should last at least two scans, plus the sensor’s own delay.</p>
+<p>In this lab the slow part wasn’t the PLC at all. The belt ran for 3 seconds and reset for 1. That is 4 seconds for each bottle, or <strong>15 a minute</strong>. The program’s own timers set the limit. Look there first.</p>
+<h2>Input or output?</h2>
+<table><thead><tr><th>Inputs tell it things</th><th>Outputs do things</th></tr></thead><tbody><tr><td>Push buttons</td><td>Contactors</td></tr><tr><td>Limit switches</td><td>Solenoid valves</td></tr><tr><td>Photo and proximity sensors</td><td>Pilot lights</td></tr><tr><td>Overload contacts</td><td>Alarms</td></tr></tbody></table>
+<p>The lab had one PNP and one NPN photo sensor. They look alike and wire differently. <a href="/sensors/">This article shows how</a>.</p>
+<h2>Good habits</h2>
+<ul><li><strong>Wire stop buttons normally closed.</strong> Then a broken wire stops the machine.</li><li><strong>The emergency stop cuts power directly.</strong> It doesn’t go through the program.</li><li><strong>Name every input and output</strong> before you write a rung.</li><li><strong>Don’t run a motor straight from a PLC output.</strong> Use it to switch a contactor.</li><li><strong>Put a diode or snubber across coils,</strong> or the outputs wear out early.</li><li><strong>Save a copy off the machine</strong> with the date.</li></ul>
+<h2>What the original report got wrong</h2>
+<ul><li><strong>It lists robots and motors as inputs, and sensors as outputs.</strong> A sensor is an input. A motor is an output.</li><li><strong>It said the circuit was too slow, but not why.</strong> It was the 4 seconds of timers.</li><li><strong>It has no ladder diagram and no conclusion.</strong></li></ul>
+<h2>Sources</h2>
+<ul><li>The equipment, photo and timer settings are from the original report below. The scan examples are worked out here.</li></ul>

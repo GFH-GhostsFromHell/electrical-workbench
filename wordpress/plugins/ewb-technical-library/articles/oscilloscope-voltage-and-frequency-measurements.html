@@ -1,0 +1,24 @@
+title: Reading an oscilloscope: count the squares, and mind the ground clip
+excerpt: Volts are squares up. Time is squares across. And the little black clip is connected to the building’s ground.
+paper: My original Georgian College report for AC Circuit Fundamentals (ELEC 1001), May 2018. Original title: Oscilloscope Voltage and Frequency Measurements.
+
+<h2>The short answer</h2>
+<p>A scope draws voltage against time. Count squares from top to bottom for volts, and across for time. Then multiply by the setting on each knob. Before any of that, know where your <strong>ground clip</strong> is going.</p>
+<h2>Reading the screen</h2>
+<figure src="oscilloscope-squares.svg" alt="Oscilloscope screen with a wave 3.3 squares high and 4 squares per cycle, both marked.">Two of our readings on one screen.</figure>
+<ul><li><strong>Volts:</strong> 3.3 squares × 5 V per square = 16.5 V peak to peak.</li><li><strong>Time:</strong> 4 squares × 25 µs per square = 100 µs for one cycle.</li><li><strong>Frequency:</strong> 1 ÷ 0.0001 s = 10 000 Hz, or 10 kHz.</li></ul>
+<h2>Peak to peak isn’t what your meter shows</h2>
+<p>A multimeter reads RMS. For a smooth wave, divide peak to peak by 2.83. So 20 V peak to peak is 7.07 V on a meter. <a href="/peak-and-rms-ac-voltages/">This article shows why</a>.</p>
+<h2>How close was it?</h2>
+<p>Three resistors in series on 20 V DC, measured both ways:</p>
+<table><thead><tr><th>Across</th><th>Scope</th><th>Multimeter</th><th>Calculated</th></tr></thead><tbody><tr><td>4.7 kΩ</td><td>3.20 V</td><td>3.35 V</td><td>3.37 V</td></tr><tr><td>8.2 kΩ</td><td>5.80 V</td><td>5.83 V</td><td>5.88 V</td></tr><tr><td>15 kΩ</td><td>10.5 V</td><td>10.8 V</td><td>10.75 V</td></tr></tbody></table>
+<p>The meter was within 1%. The scope was up to 5% low. That is normal when you count squares by eye. Use the meter for the number and the scope for the <strong>shape</strong>.</p>
+<h2>The ground clip can hurt you</h2>
+<p>On a plug-in scope, the clip is wired to the ground pin of the power cord. Clip it to anything live and you have made a short circuit to ground, through your probe.</p>
+<ul><li><strong>Never</strong> clip it to a hot conductor, or to the “common” of a drive. <a href="/dc-motor-drives-speed-and-timing/">That common can be live</a>.</li><li><strong>Never</strong> cut the ground pin off the scope’s cord to get round it. That makes the whole case live.</li><li><strong>Do</strong> use a differential probe, or a battery scope rated for the job, on power circuits.</li><li>Two clips on two channels are joined inside. Put them on the same point.</li></ul>
+<h2>What the original report got wrong</h2>
+<ul><li><strong>Time units off by a thousand.</strong> It lists 25 ms per square for 10 kHz. It should be 25 µs.</li><li><strong>Two rows were swapped</strong> in both voltage tables, so the squares don’t match the volts beside them.</li><li><strong>It gave the circuit current as 717 mA.</strong> 20 V ÷ 27.9 kΩ is 0.717 mA.</li><li><strong>A slip in an example.</strong> 2.8 squares × 5 V is 14 V, not 5.6.</li><li><strong>It said scopes can’t show RMS and aren’t for field use.</strong> Most digital ones show RMS, and battery-powered handheld scopes are made for field work.</li><li><strong>It measured frequency in “mH.”</strong> That is millihenries. The answer was 100 Hz.</li></ul>
+<h2>A good routine</h2>
+<ol><li>Check the probe on the scope’s own test signal first.</li><li>Make sure the probe switch (×1 or ×10) matches the setting on the screen. Get this wrong and you are off by ten times.</li><li>Connect the ground clip, then the tip. Remove them in the opposite order.</li><li>Fill most of the screen with the wave before you count.</li></ol>
+<h2>Sources</h2>
+<ul><li>Readings are from the original report below, with the swapped rows put right.</li></ul>

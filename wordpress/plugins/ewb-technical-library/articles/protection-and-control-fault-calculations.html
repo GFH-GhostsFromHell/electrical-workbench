@@ -1,0 +1,30 @@
+title: Working out fault current along a feeder, and the fault the relay can’t see
+excerpt: Fault current drops as you move away from the station. At the far end, a ground fault was smaller than the trip setting.
+paper: My original Georgian College report for Protection and Control (ELEC 3007), June 2020. Original title: Lab 5, Fault Calculations.
+
+<h2>The short answer</h2>
+<p>Fault current = voltage ÷ all the impedance between the source and the fault. The farther away, the smaller it gets. At the end of a long feeder it can be so small that it looks like ordinary load.</p>
+<h2>The feeder</h2>
+<p>This is a lab model, at 120/208 V, of a utility feeder. It has a source and two sections of line.</p>
+<table><thead><tr><th>Piece</th><th>Impedance</th></tr></thead><tbody><tr><td>Source</td><td>8 + j54 Ω</td></tr><tr><td>Line section 1</td><td>10 + j32 Ω</td></tr><tr><td>Line section 2</td><td>15 + j47 Ω</td></tr></tbody></table>
+<p>For a three-phase fault, add up what is in the way and divide into 120 V:</p>
+<ul><li><strong>At the station:</strong> 120 ÷ 54.6 = 2.20 A</li><li><strong>After section 1:</strong> 120 ÷ 87.9 = 1.37 A</li><li><strong>After section 2:</strong> 120 ÷ 137 = 0.88 A</li></ul>
+<p>Add the numbers with and without j separately, then use the triangle: √(33² + 133²) = 137. Don’t just add the sizes.</p>
+<figure src="fault-current-by-distance.svg" alt="Line chart of fault current at the source, after one section and after two. Three phase falls from 2.20 to 0.88 amps, phase to phase from 1.90 to 0.76, and to ground from 1.71 to 0.65.">Three kinds of fault on the same feeder.</figure>
+<h2>Two phases, and ground</h2>
+<p>For two phases, the current goes out on one wire and back on another. So use 208 V, and twice the impedance. It always works out to 87% of the three-phase value here.</p>
+<p>For a ground fault, add the return path through the earth. In this lab the path is given as its own impedance, so you just add it. <strong>In a real study, be careful:</strong> if the table says “zero sequence,” or Z0, the formula is 3 × V ÷ (2 × Z1 + Z0). Mix up the two and the answer can be badly wrong.</p>
+<h2>The fault the relay can’t see</h2>
+<p>The phase relay was set to trip at twice the full load current. That is a common choice, to stay clear of load. Here is how it compares:</p>
+<figure src="pickup-against-fault.svg" alt="Bar chart of relay amps: normal load 0.84, trip setting 1.67, ground fault at the far end 1.63, and phase fault at the far end 1.90.">In relay amps, which are 2.5 times the model’s.</figure>
+<p>A ground fault at the far end gives 1.63 A. The relay needs 1.67. <strong>It never trips.</strong></p>
+<p>That is why feeders have a separate <strong>ground relay</strong>. It watches the current that doesn’t come back on the phase wires. On this feeder that is at most 0.5 A of ordinary imbalance, so it can be set well below 1.63 and still be safe from load.</p>
+<p>Downed wires are often like this, lying on dry ground and drawing very little. <strong>A wire on the ground can be live even if nothing tripped.</strong></p>
+<h2>Choosing voltage transformers</h2>
+<p>The report also worked out ratios for six systems. The one rule to remember:</p>
+<ul><li><strong>Four-wire wye:</strong> connect line to neutral, so divide the system voltage by 1.73 first.</li><li><strong>Three-wire delta:</strong> connect line to line, and use the full voltage.</li></ul>
+<p>For a 12 470 V wye system: 12 470 ÷ 1.73 = 7200, and 7200 ÷ 120 = <strong>60 to 1</strong>.</p>
+<h2>What the original report got wrong</h2>
+<ul><li><strong>It gave power as 216 000 MW.</strong> It is 216 000 watts, or 0.216 MW. That slip is in the whole table.</li><li><strong>It didn’t compare the fault currents with the trip setting,</strong> so it missed the gap above.</li><li><strong>It gave the customer’s load as 600 kV.</strong> It is 600 kVA.</li><li><strong>It types 12 270 V for a 12 470 V system,</strong> and gets a slightly low answer.</li><li><strong>It doubled the line impedance and said that includes zero sequence.</strong> It doesn’t, as it says correctly further down.</li></ul>
+<h2>Sources</h2>
+<ul><li>Impedances and calculations are from the original report below, rechecked. The trip setting is from <a href="/sel-451-fault-protection-relays/">a later project on the same feeder</a>.</li></ul>

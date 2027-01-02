@@ -1,0 +1,24 @@
+title: What a transformer really does to volts, amps and ohms: five tests
+excerpt: Five hookups of one 300 VA transformer. One was labelled step-up and was really step-down, and two made more power than they took in, on paper.
+paper: My original Georgian College report for Power Transmission and Distribution (ELEC 2023), early 2019. Original title: Single Phase Transformer. Written with a lab partner.
+
+<h2>The short answer</h2>
+<p>Voltage follows the turns. Current goes the other way. And the load, seen from the supply, changes by the turns ratio <strong>squared</strong>. Real transformers lose a little on top of that.</p>
+<h2>One test, step by step</h2>
+<figure src="transformer-two-to-one.svg" alt="Diagram of test 3. 120 volts and 0.20 amps go into a 240 volt winding. 59 volts and 0.34 amps reach a 171 ohm load, which looks like 589 ohms to the supply.">We fed 120 V into the 240 V winding and took power from the 120 V winding.</figure>
+<ul><li><strong>Volts:</strong> half the turns, half the voltage. 120 in, 59 out.</li><li><strong>Amps:</strong> more on the low side. 0.20 in, 0.34 out.</li><li><strong>Ohms:</strong> the load is 171 Ω. Through a 2 to 1 ratio, the supply should see 2 × 2 × 171 = 684 Ω.</li></ul>
+<p>We measured 589 Ω. It is lower because the supply also has to magnetize the iron, and that current is there even with no load.</p>
+<h2>All five</h2>
+<table><thead><tr><th>Test</th><th>In</th><th>Out</th><th>Load</th></tr></thead><tbody><tr><td>1</td><td>120 V, 0.845 A</td><td>117 V, 0.685 A</td><td>171 Ω</td></tr><tr><td>2</td><td>120 V, 0.561 A</td><td>88 V, 0.508 A</td><td>171 Ω</td></tr><tr><td>3</td><td>120 V, 0.203 A</td><td>59.1 V, 0.343 A</td><td>171 Ω</td></tr><tr><td>4</td><td>62 V, 0.108 A</td><td>30.6 V, 0.177 A</td><td>171 Ω</td></tr><tr><td>5</td><td>120 V, 1.056 A</td><td>237 V, 0.460 A</td><td>514 Ω</td></tr></tbody></table>
+<h2>How much gets through</h2>
+<figure src="transformer-test-efficiency.svg" alt="Bar chart of output power over input power: test 1 83.7 percent, test 2 75.1, test 3 83.4, test 4 81.7, test 5 88.6.">Worked out from volts × amps into a resistor.</figure>
+<p>These look low because the transformer was nearly idle. It is rated 300 VA, and these tests used 7 to 127. The iron takes about the same power whether the load is big or small, so a light load makes it look bad. Near full load the same transformer reached <a href="/transformer-voltage-regulation/">about 91%</a>.</p>
+<h2>Two readings that can’t be true</h2>
+<p>The report lists 27.07 W out of test 3, with 24.3 W going in. In test 4 it is 7.11 W out and 6.63 W in. A transformer can’t do that.</p>
+<p>The volts and amps tell a different story: 59.1 × 0.343 = 20.3 W, and 30.6 × 0.177 = 5.4 W. Those make sense, so I used them. <strong>Always check that power out is less than power in.</strong> It takes five seconds, and it catches wrong leads, wrong ranges and typing mistakes.</p>
+<h2>What the original report got wrong</h2>
+<ul><li><strong>Test 4 isn’t a step-up.</strong> It put 62 V in and got 30.6 V out.</li><li><strong>Test 3 isn’t an “ideal transformer.”</strong> It is a 2 to 1 step-down, and about 83% efficient.</li><li><strong>It said an isolation transformer is ideal.</strong> Isolation only means the two windings aren’t connected. It still has losses.</li><li><strong>It said more load resistance draws more current.</strong> Test 5 had <em>more</em> ohms and <em>less</em> secondary current. It took more power because the voltage was doubled.</li><li><strong>It said too much load saturates the iron.</strong> Too much <a href="/transformer-saturation-curve/">voltage</a> does that.</li></ul>
+<h2>Using this on the job</h2>
+<ol><li>Read the nameplate for the winding you will use. This one is good for 300 ÷ 120 = 2.5 A at 120 V, or 300 ÷ 88 = 3.4 A at 88 V.</li><li>Never put more than a winding’s rated voltage on it. Less is fine, but you lose capacity: at half voltage you get half the VA.</li><li>Isolate both sides before you work. A transformer feeds backward just as well as forward.</li><li>Current transformers are different. <a href="/current-transformer-testing/">Never open their secondary</a>.</li></ol>
+<h2>Sources</h2>
+<ul><li>Readings are from the original report below. Output power and efficiency are recalculated from its volts and amps.</li></ul>

@@ -1,0 +1,27 @@
+title: Two power factors, one motor: reading a power quality meter
+excerpt: The angle said 0.87 and the meter said 0.85. That small gap is distortion, and capacitors won’t fix it.
+paper: My original Georgian College report for Power Quality and Distribution (ELEC 3006), June 2020. It is a pre-lab, done from application notes. Original title: Power Quality Lab 3.
+
+<h2>The short answer</h2>
+<p>A power quality meter shows two things an ordinary meter can’t: how far the current is <strong>behind</strong> the voltage, and how badly its <strong>shape</strong> is distorted. Both lower the power factor. Only the first can be fixed with capacitors.</p>
+<h2>The example</h2>
+<p>The report works from a screen in a Fluke application note. The current is 29.5° behind.</p>
+<figure src="power-factor-angle.svg" alt="Two waves over one cycle. The current peaks 29.5 degrees after the voltage.">What 29.5° looks like.</figure>
+<p>The cosine of 29.5° is 0.87. But the meter’s own power factor reading was 0.85.</p>
+<figure src="true-and-displacement-pf.svg" alt="Bar chart: power factor from the angle 0.87, and on the meter 0.85.">Both are right. They measure different things.</figure>
+<p>The report noted both and moved on. Here is what the gap means. If it is all distortion, then the current has about <strong>22% harmonics</strong> in it. Small gap, real problem.</p>
+<ul><li><strong>Displacement power factor</strong> comes from the angle alone. Capacitors improve it.</li><li><strong>True power factor</strong> is watts ÷ volt-amps. It includes distortion. It is what loads your wires.</li></ul>
+<p>If the two are far apart, don’t add plain capacitors. They can <a href="/the-series-rlc-circuit/">resonate with the harmonics</a> and make it worse.</p>
+<h2>How much distortion is too much?</h2>
+<p>The report says voltage distortion should stay under 5%. That was the older figure for all lower-voltage systems. The current standard, IEEE 519-2022, sets it by voltage level, where the customer meets the utility:</p>
+<table><thead><tr><th>Voltage</th><th>Total distortion limit</th></tr></thead><tbody><tr><td>1 kV and under</td><td>8%</td></tr><tr><td>Over 1 kV, to 69 kV</td><td>5%</td></tr></tbody></table>
+<p>Within your own building, 5% is still a sensible target.</p>
+<h2>Connecting one</h2>
+<ol><li>Connect the voltage leads in the right order, then the clamps with the arrows toward the load.</li><li>Check the <strong>phasor screen</strong> before you record. You should see three voltages, 120° apart, each with its current close behind.</li><li>If one current points the wrong way, that clamp is backward.</li><li>If two are crossed, a clamp is on the wrong phase.</li><li>Then record for long enough to catch the problem. A week covers most buildings.</li></ol>
+<p>Step 2 catches most bad surveys. A reversed clamp gives neat, believable, wrong numbers.</p>
+<h2>What harmonics do</h2>
+<ul><li><strong>Transformers</strong> run hot. They may need <a href="/k-factor-transformer-sizing/">a K rating</a>.</li><li><strong>Motors</strong> heat up and lose torque.</li><li><strong>Neutrals</strong> can carry more than the phases.</li></ul>
+<h2>What the original report got wrong</h2>
+<ul><li><strong>It said motors and heaters are dirty power.</strong> A heater is the cleanest load there is. A motor lowers the power factor but doesn’t distort much. Electronics are the main source.</li><li><strong>It said you judge dirty power by low power factor.</strong> A clean motor can have a low one. Look at the distortion, and at whether equipment is misbehaving.</li><li><strong>It says it measured a motor.</strong> There are no readings in it.</li></ul>
+<h2>Sources</h2>
+<ul><li>The angle and power factor are from the original report below, which took them from Fluke’s “Low Power Factor” note. Distortion is calculated.</li><li><a href="https://powerquality.blog/2023/06/01/power-quality-ieee-519-2022/">IEEE 519-2022 voltage limits, as summarized by Comsys</a></li></ul>

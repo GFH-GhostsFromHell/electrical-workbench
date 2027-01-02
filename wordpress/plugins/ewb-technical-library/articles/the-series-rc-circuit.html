@@ -1,0 +1,26 @@
+title: Resistor and capacitor in series: why 4 volts plus 3 volts made 5
+excerpt: We measured 3.96 V and 2.95 V across two parts fed by 5 V. Nothing was broken. AC volts add at an angle.
+paper: My original Georgian College report for AC Circuit Fundamentals (ELEC 1001), July 2018, written with a lab partner. Original title: The Series RC Circuit.
+
+<h2>The short answer</h2>
+<p>In an AC circuit, the voltages across a resistor and a capacitor don’t peak at the same moment. So you can’t just add them. You add them like the two short sides of a right triangle, and the supply voltage is the long side.</p>
+<h2>What we measured</h2>
+<figure src="rc-voltage-triangle.svg" alt="Right triangle: resistor 3.96 volts across, capacitor 2.95 volts down, supply 5.0 volts on the slope, with an angle of 37 degrees.">2200 Ω and 0.047 µF at 2 kHz.</figure>
+<p>Plain adding gives 3.96 + 2.95 = 6.91 V, which is more than the supply. Using the triangle:</p>
+<p>√(3.96² + 2.95²) = <strong>4.94 V</strong>, from a 5 V supply.</p>
+<h2>Ohms work the same way</h2>
+<p>The capacitor’s reactance at 2 kHz is 1 ÷ (2π × 2000 × 0.000 000 047) = 1693 Ω. Together with the resistor: √(2200² + 1693²) = 2776 Ω. This total is called <strong>impedance</strong>. Current is supply voltage ÷ impedance.</p>
+<h2>The current comes first</h2>
+<figure src="rc-phase-lead.svg" alt="Two waves over one cycle. The current wave peaks 37 degrees before the voltage wave.">Drawn from the angle we measured.</figure>
+<table><thead><tr><th>Resistor</th><th>Angle on the scope</th><th>Angle from the formula</th></tr></thead><tbody><tr><td>2200 Ω</td><td>37.4°</td><td>37.6°</td></tr><tr><td>1000 Ω</td><td>58.3°</td><td>59.4°</td></tr></tbody></table>
+<p>The angle is how far along you are between a pure resistor (0°) and a pure capacitor (90°). With a smaller resistor, the capacitor has more say, so the angle grows.</p>
+<h2>Measuring the angle yourself</h2>
+<ol><li>Put channel 1 on the supply and channel 2 on the resistor. The resistor’s voltage has the same timing as the current.</li><li>Measure the time between the two waves. Ours was 52 µs.</li><li>Measure the time for one cycle. At 2 kHz it is 500 µs.</li><li>Angle = 52 ÷ 500 × 360 = 37.4°.</li></ol>
+<p>Both scope ground clips go to the same point, because they are joined inside the scope. <a href="/oscilloscope-voltage-and-frequency-measurements/">Clip them to different points</a> and you short out whatever is between them.</p>
+<h2>What the original report got wrong</h2>
+<ul><li><strong>The capacitor sizes in its first table are wrong.</strong> It lists 25 µF and 50 µF, which are the coil sizes from another lab. The readings fit 0.047 and 0.1 µF.</li><li><strong>It used 300 instead of 360</strong> in the angle formula. The answer beside it, 31.2°, came from that. The other method on the page gave the right one.</li><li><strong>It wrote an angle of 9.648°</strong> in a worked example. It should be 59.4°, as in its table.</li><li><strong>It said it measured voltage across the inductor.</strong> There is no inductor in this circuit.</li></ul>
+<h2>Where you will see it</h2>
+<ul><li>Filters that remove noise from a signal.</li><li>Timers and dimmers, where an RC circuit sets the delay.</li><li>Snubbers across contacts and SCRs, which soak up voltage spikes.</li></ul>
+<p>Next: <a href="/the-series-rl-circuit/">the same lab with a coil</a>.</p>
+<h2>Sources</h2>
+<ul><li>Measurements are from the original report below. Impedance and voltage totals are recalculated.</li></ul>

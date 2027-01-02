@@ -1,0 +1,27 @@
+title: What load does to a generator's voltage: resistive, inductive and capacitive
+excerpt: The same current pulled the voltage down with two kinds of load and pushed it up with the third. This is why generators need a voltage regulator.
+paper: My original Georgian College report for Electrical Machines (ELEC 2005), April 2019. Original title: Synchronous Alternator Under Balanced Load.
+
+<h2>The short answer</h2>
+<p>With the field left alone, an inductive load drops a generator's voltage the most, a resistive load drops it less, and a capacitive load makes it <strong>rise</strong>. It isn't just how much current the load draws. It is when the current flows.</p>
+<h2>The test</h2>
+<p>A 175 W, four-pole alternator was held at 1800 rpm and set to 120 V per phase with no load. Then each kind of load was added in steps. The field was not readjusted.</p>
+<figure src="alternator-load-types.svg" alt="Voltage against load current. Capacitive load rises from 120 to 148.5 volts. Resistive falls to 89.5. Inductive falls fastest, to 85.4.">One machine, one speed, three kinds of load.</figure>
+<h2>Compared at the same current</h2>
+<p>The alternator's rated current is 175 ÷ 3 ÷ 120 = 0.49 A. Reading each curve at that point:</p>
+<table><thead><tr><th>Load</th><th>Voltage at 0.49 A</th><th>Regulation</th></tr></thead><tbody><tr><td>Resistive</td><td>About 96.6 V</td><td>+24%</td></tr><tr><td>Inductive</td><td>About 87.3 V</td><td>+38%</td></tr><tr><td>Capacitive</td><td>About 139.5 V</td><td>−14%</td></tr></tbody></table>
+<p>Regulation = (no-load − loaded) ÷ loaded. A minus sign means the voltage went up.</p>
+<h2>Why it happens</h2>
+<p>Load current makes its own magnetism in the stator. What that does to the main field depends on timing.</p>
+<ul><li><strong>Inductive:</strong> current lags, and its magnetism works directly against the field. Voltage drops.</li><li><strong>Resistive:</strong> it mostly twists the field sideways. Voltage drops less.</li><li><strong>Capacitive:</strong> current leads, and its magnetism adds to the field. Voltage climbs.</li></ul>
+<h2>What this means on the job</h2>
+<ul><li><strong>Voltage regulators:</strong> a real generator has an automatic regulator that adjusts the field all the time. Without one, lights would dim every time a motor started.</li><li><strong>Starting motors:</strong> starting current is large and mostly inductive, the worst case for voltage. Size a generator for motor starting, not just running load.</li><li><strong>Too much capacitance is dangerous.</strong> A lightly loaded generator with power factor capacitors, long cables or many UPS filters can lose control of its voltage. The regulator can turn the field down, but it can't make the capacitors stop pushing. Switch capacitors off when running on generator, unless the generator supplier approves them.</li></ul>
+<h2>Keeping the speed steady</h2>
+<p>Real power comes from the engine. Add load and the engine has to push harder, or speed and frequency drop.</p>
+<ul><li><strong>Governor:</strong> controls fuel or steam, which sets frequency and real power.</li><li><strong>Voltage regulator:</strong> controls the field, which sets voltage and reactive power.</li></ul>
+<h2>What the original report got wrong</h2>
+<ul><li><strong>It compared the loads at different currents.</strong> Its 34% for resistive was taken at 731 mA, well over the machine's rating. At rated current it is about 24%.</li><li><strong>It called 34% acceptable against a range of 8% to 20%.</strong> Neither result is in that range.</li><li><strong>It said speed is held by changing voltage or field current.</strong> That is the governor's job.</li><li><strong>Its phase angle used the wrong triangle.</strong> For 240 Ω of resistance in parallel with 400 Ω of reactance, the angle is tan⁻¹(240 ÷ 400) = 31°.</li></ul>
+<h2>One result I can't explain</h2>
+<p>That last load should have drawn about 0.50 A at 102.7 V and 31°. The report recorded 0.222 A and 53°. The switches or meter leads were probably not set as listed, so I left that test out.</p>
+<h2>Sources</h2>
+<ul><li>Readings are from the original report below. The values at 0.49 A are interpolated between its readings.</li></ul>

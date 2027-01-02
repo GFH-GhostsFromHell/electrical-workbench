@@ -1,0 +1,101 @@
+name: Verify WordPress Editorial Foundation
+on:
+  pull_request:
+    paths:
+      - 'wordpress/**'
+      - 'portal/src/main/resources/static/calculators.html'
+      - '.github/workflows/verify-wordpress-editorial.yml'
+  workflow_dispatch:
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: true
+permissions:
+  contents: read
+jobs:
+  editorial:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v5
+      - name: Lint original PHP
+        run: |
+          php -v
+          find wordpress -type f -name '*.php' -print0 | xargs -0 -n1 php -l
+      - name: Test document URL and publication policies
+        run: |
+          php wordpress/tests/drive-source-test.php
+          php wordpress/tests/publication-policy-test.php
+          php wordpress/tests/article-picture-test.php
+      - name: Verify packages and calculator routes
+        run: |
+          python3 wordpress/tests/check-packages.py
+          python3 wordpress/tests/check-calculator-links.py
+      - name: Build installable original-only ZIPs
+        run: python3 wordpress/tools/package_editorial.py --output "$RUNNER_TEMP/ewb-editorial-packages"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ewb-editorial-original-packages
+          path: ${{ runner.temp }}/ewb-editorial-packages/*.zip
+          if-no-files-found: error
+          retention-days: 14
+  wordpress-integration:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    services:
+      db:
+        image: mariadb:11.4
+        env:
+          MARIADB_ROOT_PASSWORD: fixture_only_password
+          MARIADB_DATABASE: ewb_fixture
+          MARIADB_USER: ewb_fixture
+          MARIADB_PASSWORD: fixture_only_password
+        ports:
+          - 3306/tcp
+        options: >-
+          --health-cmd="healthcheck.sh --connect --innodb_initialized"
+          --health-interval=10s --health-timeout=5s --health-retries=10
+    steps:
+      - uses: actions/checkout@v5
+      - name: Install disposable WordPress core and original plugin
+        env:
+          DB_PORT: ${{ job.services.db.ports[3306] }}
+        run: |
+          set -euo pipefail
+          fixture="$(mktemp -d)"
+          trap 'rm -rf "$fixture"' EXIT
+          curl --fail --silent --show-error --location --retry 3 \
+            https://github.com/wp-cli/wp-cli/releases/download/v2.12.0/wp-cli-2.12.0.phar \
+            --output "$fixture/wp-cli.phar"
+          wp() { php "$fixture/wp-cli.phar" --path="$fixture/site" "$@"; }
+          php -r 'if (!extension_loaded("mysqli")) { exit(1); }'
+          mkdir "$fixture/site"
+          # Native tar preserves the full paths in newer WordPress release archives.
+          curl --fail --silent --show-error --location --retry 3 \
+            https://wordpress.org/latest.tar.gz --output "$fixture/wordpress.tar.gz"
+          tar -xzf "$fixture/wordpress.tar.gz" --strip-components=1 -C "$fixture/site"
+          wp core verify-checksums
+          wp core version
+          wp config create --dbname=ewb_fixture --dbuser=ewb_fixture --dbpass=fixture_only_password --dbhost="127.0.0.1:$DB_PORT"
+          wp core install --url=http://127.0.0.1/blog --title='Disposable fixture' --admin_user=ewb-fixture-admin --admin_email=fixture@example.invalid --admin_password="$(openssl rand -hex 24)" --skip-email
+          wp option update home http://127.0.0.1/blog
+          wp option update siteurl http://127.0.0.1/blog
+          wp config set EWB_DISPOSABLE_FIXTURE true --raw
+          wp option update blog_public 0
+          wp rewrite structure '/%postname%/'
+          cp -R wordpress/plugins/ewb-technical-library "$fixture/site/wp-content/plugins/"
+          wp plugin activate ewb-technical-library
+          wp --url=http://127.0.0.1/blog eval-file "$PWD/wordpress/tests/wordpress-integration-test.php"
+  staging-http:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v5
+      - name: Test local-only WordPress routing and login in disposable containers
+        run: bash wordpress/tests/staging-http-test.sh
+  render-staging:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+      - name: Build and verify protected Render image
+        run: bash wordpress/tests/render-staging-test.sh

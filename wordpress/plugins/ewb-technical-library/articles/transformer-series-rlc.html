@@ -1,0 +1,23 @@
+title: Why you don’t correct power factor in series
+excerpt: A capacitor in series fixed the power factor and starved the load. Plus a switch that was probably off.
+paper: My original Georgian College report for Power Transmission and Distribution (ELEC 2023), February 2019, written with a lab partner. Original title: Transformer Series RLC Lab.
+
+<h2>The short answer</h2>
+<p>A capacitor in series can cancel a coil and bring the power factor back to 1. But everything in series shares the same current, so the load never gets its full voltage. Real correction goes <a href="/transformer-parallel-rlc/">in parallel</a>.</p>
+<h2>What we did</h2>
+<p>We fed a 200 Ω resistor from a small transformer at about 119 V. Then we added a coil in series, then capacitors of three sizes.</p>
+<figure src="series-rlc-power-factor.svg" alt="Bar chart of power factor: resistor alone 1.00, with a coil 0.61, small capacitor 0.92, matched capacitor 1.00, too much 0.99.">It looks like a success.</figure>
+<h2>Now look at the resistor</h2>
+<figure src="series-rlc-load-volts.svg" alt="Bar chart of volts across the resistor: alone 119, with a coil 61, small capacitor 99, matched 107, too much 106.">Current × 200 Ω. The resistor is the only part doing useful work.</figure>
+<p>The resistor should get 119 V. With the coil it got 61, and even perfectly matched it only got back to 107. The missing volts are in the copper of the coil, about 24 Ω of it, which is in the way no matter what the capacitor does.</p>
+<p>There is another problem. In the matched test, the coil and capacitor each had about <strong>107 V</strong> across them, cancelling out. On a bigger circuit with less resistance, those voltages <a href="/the-series-rlc-circuit/">can be far above the supply</a>.</p>
+<h2>Finding the switch that was off</h2>
+<p>The coil was meant to be 200 Ω, from two switches. With a 200 Ω resistor the total should be about 300 Ω once its copper is included. We measured <strong>389</strong>. The report called that close. It is 30% out.</p>
+<p>The power readings can find the coil by itself. Reactive power ÷ current² = 28.92 ÷ 0.306² = <strong>309 Ω</strong>. That is very near 302 Ω, which is what one of the two coils gives alone. So for test 2 the second switch was probably off.</p>
+<p>In test 3 the same sum gives about 209 Ω, so by then both were on. It is a handy trick: <strong>watts and VARs tell you what is really connected</strong>, even when the panel says otherwise.</p>
+<h2>What the original report got wrong</h2>
+<ul><li><strong>It said all the impedances were close.</strong> Test 2 was not.</li><li><strong>It said test 4 reduced the capacitance.</strong> It added more. A bigger capacitor has <em>fewer</em> ohms.</li><li><strong>It said negative voltage regulation is very bad for efficiency.</strong> It means the voltage rose slightly. Too much rise can harm equipment, but that isn’t an efficiency figure.</li><li><strong>It presented this as how to correct power factor at a customer’s site.</strong> That is done in parallel.</li></ul>
+<h2>Where series capacitors do belong</h2>
+<p>Utilities put them in long transmission lines. There, the line itself is the coil, and cancelling part of it lets the line carry more power. It takes special protection, because of the voltages above.</p>
+<h2>Sources</h2>
+<ul><li>Readings are from the original report below. Load voltage, coil reactance and resistance are worked out from its current, watts and VARs.</li></ul>

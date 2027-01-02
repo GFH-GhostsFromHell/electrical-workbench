@@ -1,0 +1,25 @@
+title: Equal amps on all three phases, and the neutral still carried current
+excerpt: Balanced current isn’t the same as a balanced load. Swap two connections and the neutral carried nearly three times as much.
+paper: My original Georgian College report for Power Transmission and Distribution 2 (ELEC 3009), October 2020. Original title: Three Phase Loads.
+
+<h2>The short answer</h2>
+<p>The neutral cancels to zero only when all three loads are the <strong>same size and the same type</strong>. Put a heater on one phase, a motor on the next and capacitors on the third, and the amps can match perfectly while the neutral carries plenty.</p>
+<h2>The test</h2>
+<p>We put 300 Ω on each phase, but of three different kinds: a resistor, a coil and a capacitor. All three drew 0.40 A.</p>
+<figure src="unbalanced-neutral-current.svg" alt="Bar chart: each phase 0.40 amps, neutral 0.29 as connected, and 1.09 with the coil and capacitor swapped.">Calculated at 120 V. We didn’t measure the neutral.</figure>
+<p>As connected, the neutral gets 0.29 A. Now swap the coil and the capacitor, or reverse the phase rotation. Same parts, same phase currents, and the neutral gets <strong>1.09 A</strong>. That is 2.7 times what any phase is carrying.</p>
+<p>The currents each lean a different way. In one order they mostly cancel. In the other they pile up.</p>
+<p>In a real building the more common cause is electronics, whose <a href="/power-quality-lab-4-variable-speed-drives-and-harmonics/">third harmonics add in the neutral</a>. But the rule is the same: <strong>put the clamp on the neutral. Don’t assume.</strong></p>
+<h2>A power factor of 1 that isn’t</h2>
+<p>That same load used 48 W. The coil took 48 VAR and the capacitor gave back 48, so the total is zero. On paper that is a perfect power factor.</p>
+<p>Yet the three phases carry 144 volt-amps between them to deliver 48 W. Measured that way it is 0.33. The transformer and the wires feel the second number.</p>
+<h2>Two meters for three wires</h2>
+<p>The other half of this lab was a balanced load with no neutral. Two wattmeters are enough. Just add them.</p>
+<figure src="two-wattmeter-readings.svg" alt="Bar chart: resistor load reads 54.9 and 54.5 watts. Resistor with coil reads 13.0 and 40.8 watts.">120 V, 400 Ω per phase.</figure>
+<table><thead><tr><th>Load</th><th>Added up</th><th>Calculated</th></tr></thead><tbody><tr><td>Resistor</td><td>109.5 W</td><td>108 W</td></tr><tr><td>Resistor + coil</td><td>53.8 W</td><td>54 W</td></tr><tr><td>Coil only</td><td>13.5 W</td><td>0 W</td></tr></tbody></table>
+<p>The coil-only test is the interesting one. One meter read <strong>−24.2 W</strong> and the other 37.8. Keep the minus sign and you get 13.5 W, which is the heat in the coils. Drop it and you would report 62.</p>
+<p>A negative reading means the power factor is below 0.5. It can also mean a current clamp is on backward, so check the arrow first. <a href="/three-phase-metering/">More on two and three meters here</a>.</p>
+<h2>What the original report got wrong</h2>
+<ul><li><strong>Its neutral current for that first load is for the other rotation.</strong> It gives 1.09 A. With the rotation it uses everywhere else, it is 0.29.</li><li><strong>Its power for each phase is negative.</strong> It measured the angles from phase R instead of from each phase’s own voltage. The load can’t make power.</li><li><strong>It copied one neutral current to the third load.</strong> It says 0.247 A. It should be 0.17.</li><li><strong>It types −j300 for a load that was −j600.</strong> The readings and the math both fit 600.</li><li><strong>It chose a delta transformer because the math is easier.</strong> What matters is whether you need a neutral, and how the system is grounded.</li></ul>
+<h2>Sources</h2>
+<ul><li>Readings are from the original report below. Neutral currents and power are recalculated.</li></ul>

@@ -1,0 +1,29 @@
+title: Compound generators: three connections, and a “flat” one that wasn’t
+excerpt: We set out to make a generator that holds its voltage. The labels said over and flat. The readings say neither.
+paper: My original Georgian College report for Electrical Machines (ELEC 2005), February 2019. Original title: Load Characteristics of Different DC Compound Generator Connections.
+
+<h2>The short answer</h2>
+<p>A compound generator has a second field winding in series with the load. As the load grows, that winding adds field and props up the voltage. It works, and it beat both plain connections. Connect it backward and the voltage collapses.</p>
+<h2>What we measured</h2>
+<figure src="compound-generator-voltage.svg" alt="Line chart of voltage against load current. Short shunt stays above 120 volts, long shunt falls to 114, and the opposing connection collapses to 54 volts.">All at 1800 rpm, with the same bank of resistors.</figure>
+<p>Long shunt and short shunt only differ in where the shunt field connects: across the line, or right across the armature.</p>
+<h2>Compared with the plain connections</h2>
+<figure src="dc-generator-regulation.svg" alt="Bar chart of voltage regulation: self-excited 33.2 percent, separately excited 18.8, compound long shunt 15.2, half field 9.8, short shunt 7.0.">Lower is steadier. The grey bars are from <a href="/load-characteristics-of-self-and-separately-excited-dc-shunt-generators/">the lab before</a>, on the same kind of machine.</figure>
+<p>Regulation is (no-load − full-load) ÷ full-load. For long shunt: (130.9 − 113.6) ÷ 113.6 = 15.2%.</p>
+<h2>“Over” and “flat” were only labels</h2>
+<p>There are three names for how well the series winding does its job:</p>
+<ul><li><strong>Over-compounded:</strong> the voltage <em>rises</em> with load.</li><li><strong>Flat-compounded:</strong> it is the same at no load and full load.</li><li><strong>Under-compounded:</strong> it falls.</li></ul>
+<p>The report called two of these tests over and flat, because of how the knob was set. But the voltage fell in every one. <strong>All of them were under-compounded.</strong> We were also only at about half the machine’s rating, so the series winding never carried its full current.</p>
+<h2>One reading to be careful with</h2>
+<p>For the first four steps, short shunt and long shunt gave the same voltage: 122.7 and 122.8 V at 305 mA. Then the short shunt voltage <strong>went up</strong> by 1.4 V, and its field current rose too, as more load was added. Something else changed there, perhaps the knob was nudged or a lead moved. Most of its better score comes from that one jump, so I wouldn’t rely on the 7.0%.</p>
+<h2>Connected backward</h2>
+<p>With the series winding reversed, it fights the shunt field. More load means less field, so less voltage, so less field again. The voltage fell from 131 to 54 V.</p>
+<p>Look at the current, too. We kept adding resistors, and it peaked at 346 mA and then went <em>down</em>. That is bad for a power supply but useful for a <strong>DC welder</strong>, where the electrode touching the work is nearly a short circuit.</p>
+<h2>What the diverter does</h2>
+<p>A diverter is a variable resistor across the series winding. It gives the load current a way around. Less resistance means more current goes around and less boost. Use it to trim a generator toward flat.</p>
+<h2>What the original report got wrong</h2>
+<ul><li><strong>It said a differential generator’s voltage is nearly constant.</strong> It dropped by more than half.</li><li><strong>It said cumulative means long shunt and differential means short shunt.</strong> Those are separate choices. Cumulative or differential is which way round the series winding is. Long or short is where the shunt field connects.</li><li><strong>It said the over and flat machines nearly met a 5% limit.</strong> The best was 7.0%.</li><li><strong>It used 130 V as the no-load value for three tests.</strong> The meter read 130.9, 131 and 130.3. The corrected figures are above.</li></ul>
+<h2>If yours drops too much</h2>
+<ol><li>Check the series winding isn’t reversed. Stop the machine, wire around the series winding, and run it again at the same load. If the voltage is <em>higher</em> without it, it is backward.</li><li>Check the speed under load. A sagging engine looks just like bad regulation.</li><li>Check the brushes, and the diverter setting.</li></ol>
+<h2>Sources</h2>
+<ul><li>Readings are from the original report below, and the finer voltage readings from the copy of them in the compound motor report. Regulation figures are recalculated.</li></ul>

@@ -1,0 +1,25 @@
+title: Voltage between neutral and ground: what is normal and what isn’t
+excerpt: One or two volts is fine. Zero can be worse. Here is how to read the number at an outlet.
+paper: My original Georgian College report for Power Quality and Distribution (ELEC 3006), May 2020. It is a pre-lab, done from manuals and notes, with no measurements. Original title: Power Quality Lab 1.
+
+<h2>The short answer</h2>
+<p>At a working outlet, with something running, expect about <strong>1 to 2 V</strong> between neutral and ground. That is the voltage lost in the neutral wire. Zero under load is suspicious, and anything near 120 V means a wiring error.</p>
+<h2>Where it comes from</h2>
+<figure src="neutral-to-ground-circuit.svg" alt="Hot, neutral and ground run from panel to outlet. Neutral and ground are bonded at the panel. A meter at the outlet reads the drop along the neutral.">The ground wire carries no current, so it works like a long test lead back to the panel.</figure>
+<p>Neutral and ground are joined at the service. Out at the outlet, the neutral has been carrying the load all the way, and it loses some volts. The ground hasn’t. Your meter shows the difference.</p>
+<p>That makes this a handy test: it is <strong>half the voltage drop of the whole circuit</strong>, measured from one place.</p>
+<h2>What to expect</h2>
+<figure src="neutral-ground-by-load.svg" alt="Bar chart of neutral to ground volts: nothing on 0, 3 amps 0.3, 8 amps 0.8, 12 amps 1.2, and 12 amps at three times the distance 3.7.">Worked out for 20 m of 12 AWG copper. The last bar is 60 m.</figure>
+<h2>Reading the number</h2>
+<table><thead><tr><th>You read</th><th>With load on, it may mean</th></tr></thead><tbody><tr><td>0 V</td><td>Neutral and ground joined at or near the outlet</td></tr><tr><td>1 to 2 V</td><td>Normal</td></tr><tr><td>3 to 5 V</td><td>Long run, heavy load, loose neutral, or a shared neutral</td></tr><tr><td>About 120 V</td><td>Hot and neutral swapped, or an open neutral</td></tr></tbody></table>
+<p>The first line surprises people. If neutral and ground touch at the outlet, the ground wire carries part of the load current. Metal cases on that circuit are then carrying current too.</p>
+<h2>Finding the cause</h2>
+<ol><li>Measure hot to neutral, hot to ground, and neutral to ground. Write down all three.</li><li>Turn the load off. If neutral to ground drops to zero, the neutral’s resistance is the cause.</li><li>If it doesn’t drop, something else is sharing that neutral. Find it.</li><li>Move back toward the panel, one box at a time. A big change between two boxes means a bad connection between them.</li></ol>
+<p><strong>This is live work.</strong> Use a meter rated for the location, the right gloves and glasses, and finger-safe probes. If you have to open a splice, shut it off and lock it out.</p>
+<h2>Two tools on the scope meter</h2>
+<ul><li><strong>Relative mode</strong> stores one reading and shows the change from it. Take one at the panel, then read the difference at the load.</li><li><strong>Envelope mode</strong> draws the highest and lowest the wave has reached. Leave it running and a dip that lasts one cycle shows up.</li></ul>
+<p>At 60 Hz one cycle is 16.7 ms, so a 300 ms dip lasts 18 cycles. Lights will flicker, and a contactor may drop out.</p>
+<h2>What the original report got wrong</h2>
+<ul><li><strong>It wrote “60Hz = 1/0.3 sec.”</strong> The 16.7 ms it uses afterward is right.</li><li><strong>It mixed up the two scope modes.</strong> It says relative mode uses minimum and maximum. That is envelope mode.</li><li><strong>It called a voltage drop a transient.</strong> A transient is a spike, over in a fraction of a cycle.</li><li><strong>It says we verified the meter’s functions.</strong> This part was done online, from the manual.</li></ul>
+<h2>Sources</h2>
+<ul><li>The expected ranges are from the original report below, which cites Fluke’s guides. The chart uses about 5.2 Ω per km for 12 AWG copper.</li></ul>

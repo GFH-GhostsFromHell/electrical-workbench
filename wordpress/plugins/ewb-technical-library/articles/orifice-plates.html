@@ -1,0 +1,30 @@
+title: Measuring flow with an orifice plate: why you take the square root of the signal
+excerpt: Double the flow and the pressure drop goes up about four times. See it in real readings, then turn the curve into a straight line.
+paper: My original Georgian College report for Instrumentation (ELEC 3002), December 2020. Original title: Orifice Plates.
+
+<h2>The short answer</h2>
+<p>An orifice plate doesn't measure flow directly. It creates a pressure drop that grows with the <strong>square</strong> of the flow. Take the square root of the pressure signal and you get a number that rises in step with flow.</p>
+<h2>How it works</h2>
+<p>The plate is a thin disc with a sharp-edged hole, clamped in the pipe. Liquid has to speed up to get through the hole, and its pressure falls as it does. A transmitter compares the pressure before and after the plate.</p>
+<figure src="orifice-piping-drawing.webp" alt="Piping drawing with a tank, pump, flow meter and an orifice plate with pressure taps on both sides.">The lab loop. The pressure taps sit on each side of the plate. My AutoCAD drawing from the report.</figure>
+<ul><li><strong>Vena contracta:</strong> the point just past the plate where the stream is narrowest, the speed is highest and the pressure is lowest.</li><li><strong>Beta ratio:</strong> hole diameter ÷ inside diameter of the pipe. A smaller hole gives a stronger signal but wastes more pressure.</li><li><strong>Permanent pressure loss:</strong> the part of the drop that never comes back. The pump has to make up for it all the time.</li></ul>
+<h2>The readings</h2>
+<p>These are the transmitter voltages from the lab, with the square root worked out beside each one.</p>
+<table><thead><tr><th>Flow (L/min)</th><th>Transmitter (V)</th><th>Square root of voltage</th></tr></thead><tbody><tr><td>2</td><td>0.117</td><td>0.343</td></tr><tr><td>3</td><td>0.301</td><td>0.548</td></tr><tr><td>4</td><td>0.575</td><td>0.758</td></tr><tr><td>5</td><td>0.913</td><td>0.956</td></tr><tr><td>6</td><td>1.326</td><td>1.151</td></tr><tr><td>7</td><td>1.897</td><td>1.377</td></tr><tr><td>8</td><td>2.590</td><td>1.609</td></tr><tr><td>9</td><td>3.518</td><td>1.876</td></tr><tr><td>10</td><td>4.401</td><td>2.098</td></tr><tr><td>11</td><td>5.127</td><td>2.264</td></tr></tbody></table>
+<p>From 5 to 10 L/min the flow doubles. The voltage goes from 0.913 V to 4.401 V, which is 4.8 times higher. A perfect square law would give 4 times.</p>
+<figure src="orifice-raw-signal.svg" alt="Transmitter voltage against flow, curving upward from 0.1 to 5.1 volts.">The curve gets steeper as flow rises.</figure>
+<h2>Turning the curve into a line</h2>
+<p>The square roots climb by about 0.22 for each extra litre per minute. The best straight line through them is:</p>
+<p><strong>√V = 0.218 × flow − 0.117</strong></p>
+<figure src="orifice-square-root.svg" alt="Square root of voltage against flow, lying on a straight line.">The same readings after taking the square root.</figure>
+<p>Turn it around to read flow from voltage: flow = (√V + 0.117) ÷ 0.218. At 2.590 V that gives 7.9 L/min, and the real flow was 8. Every reading in the table lands within 0.2 L/min.</p>
+<p>In a plant, the transmitter or the controller does the square root. <strong>Set it in one place only.</strong> If both do it, the reading is wrong everywhere except at zero and full scale.</p>
+<h2>Why low flow is hard to measure</h2>
+<p>At 10% of full flow, the pressure drop is only 1% of full scale. A small zero error then looks like a real flow. That is why many systems force the reading to zero below a set point, called a low-flow cutoff.</p>
+<p>The lab shows the same problem. The zero-flow reading was 0.742 V, more than at 4 L/min. It was taken while the transmitter was still being calibrated, so I left it out. In the field, a reading like that means stop and check the zero.</p>
+<h2>What the original report got wrong</h2>
+<p>It worked out pressure drop as the square root of flow. It is the other way around: flow follows the square root of pressure drop. The calculated pressure column in the report should not be used. The measured voltages are fine.</p>
+<h2>Checks on a real installation</h2>
+<ul><li>The sharp edge faces upstream. A plate put in backwards reads low.</li><li>A worn or nicked edge also reads low. Inspect it on a schedule.</li><li>Leave enough straight pipe on both sides of the plate. Elbows and valves disturb the flow.</li><li>Keep the sensing lines full of liquid, with no trapped air.</li><li>Zero the transmitter with the equalizing valve open and no flow through it.</li></ul>
+<h2>Sources</h2>
+<ul><li>Transmitter readings are from the original report below. The line fit is new.</li><li>Background: Kirk, Weedon and Kirk, <em>Instrumentation and Process Control</em>, the textbook used in the course.</li></ul>

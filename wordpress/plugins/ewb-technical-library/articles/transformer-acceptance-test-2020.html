@@ -1,0 +1,32 @@
+title: A transformer that barely passes: checking four test results against their limits
+excerpt: Every limit is met, but core loss passes by only 0.04 of a percentage point. Here is how each number is worked out, and two easy mistakes to avoid.
+paper: My original Georgian College report for Power Transmission and Distribution 2 (ELEC 3009), September 2020. Original title: Transformer Acceptance Test.
+
+<h2>The result</h2>
+<p>This 208 V to 120 V, 250 VA transformer passes all four checks. Two of the original figures were wrong, though, and one pass is very close. The test was run in simulation software, not on a real transformer.</p>
+<table><thead><tr><th>Check</th><th>Original report</th><th>Recalculated</th><th>Limit in the lab</th><th>Verdict</th></tr></thead><tbody><tr><td>Voltage regulation</td><td>3.1%</td><td><strong>7.2%</strong></td><td>Under 9.0%</td><td>Pass</td></tr><tr><td>Core loss</td><td>6.8%</td><td><strong>8.96%</strong></td><td>Under 9.0%</td><td>Pass, barely</td></tr><tr><td>Impedance</td><td>9.93%</td><td>9.93%</td><td>9.0% to 11.0%</td><td>Pass</td></tr><tr><td>Efficiency</td><td>86%</td><td>86.1%</td><td>Over 85%</td><td>Pass</td></tr></tbody></table>
+<h2>The readings</h2>
+<figure src="transformer-loaded-meters.webp" alt="Simulated meters reading 208.1 V, 111.3 V, 251.8 W, 1.247 A, 1.948 A and 216.9 W.">The loaded test on the simulator. Top row is the primary, second row the secondary.</figure>
+<table><thead><tr><th>Test</th><th>Primary</th><th>Power in</th><th>Secondary</th></tr></thead><tbody><tr><td>Loaded</td><td>208 V, 1.25 A</td><td>252 W</td><td>111 V, 1.95 A, 217 W</td></tr><tr><td>Open circuit</td><td>208 V, 0.281 A</td><td>22.4 W</td><td>119 V</td></tr><tr><td>Short circuit</td><td>20.65 V, 1.20 A</td><td>17.1 W</td><td>2.06 A, shorted</td></tr></tbody></table>
+<h2>Working it out</h2>
+<figure src="transformer-test-wiring.webp" alt="Simulated bench with a power supply, transformer bank, meters and resistors joined by red leads.">How the open-circuit and loaded tests were wired.</figure>
+<h3>Voltage regulation</h3>
+<p>How much does the voltage sag when the load comes on? Compare the secondary with no load and with load:</p>
+<p><strong>(119 − 111) ÷ 111 = 7.2%</strong></p>
+<p>The report used 242.6 V and 235.3 V. Those readings belong to a different transformer, from <a href="/transformer-acceptance-test-2019/">my 2019 test</a>. Reusing an old report is fine, but every number has to be replaced.</p>
+<h3>Core loss</h3>
+<p>Core loss comes from the open-circuit test, where the core sees full voltage: 22.4 ÷ 250 = 8.96%. The report used 17.1 W from the short-circuit test, which is copper loss.</p>
+<h3>Impedance</h3>
+<p>It took 20.65 V to drive 1.20 A into the shorted transformer: 20.65 ÷ 208 = 9.93%.</p>
+<h3>Efficiency</h3>
+<p>217 ÷ 252 = 86.1%. Core and copper losses are already in this figure, because both power readings were taken with the transformer running under load.</p>
+<h2>The equivalent circuit</h2>
+<table><thead><tr><th>Part</th><th>Calculation</th><th>Value on the 208 V side</th></tr></thead><tbody><tr><td>Core loss resistance</td><td>208² ÷ 22.4</td><td>1931 Ω</td></tr><tr><td>Magnetizing reactance</td><td>208² ÷ 54.1</td><td>800 Ω</td></tr><tr><td>Winding resistance</td><td>17.1 ÷ 1.20²</td><td>11.9 Ω</td></tr><tr><td>Winding reactance</td><td>17.9 ÷ 1.20²</td><td>12.4 Ω</td></tr></tbody></table>
+<p>Reactance is in ohms. The report wrote henries, which is the unit for inductance.</p>
+<h3>Moving values to the other side</h3>
+<p>The turns ratio is 208 ÷ 120 = 1.733, and impedance changes by the <strong>square</strong> of that ratio, which is 3.00. Going from the high-voltage side to the low-voltage side, divide. Half of the winding resistance is 5.94 Ω on the 208 V side, which becomes 5.94 ÷ 3.00 = 1.98 Ω on the 120 V side. The report multiplied by the ratio and got a much larger value.</p>
+<p>A quick way to check: the low-voltage winding carries more current, so its resistance has to be smaller.</p>
+<h2>Is a pass by 0.04 points good enough?</h2>
+<p>On paper, yes. With a real meter, maybe not. An error of only 0.5% on the 22.4 W reading is enough to push this result over the limit. When a result lands this close, check the meter's accuracy, repeat the test and record both readings.</p>
+<h2>Sources</h2>
+<ul><li>Readings and limits are from the original report below. I recalculated every result. The limits belong to that lab exercise. They are not a standard.</li></ul>

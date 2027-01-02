@@ -1,0 +1,29 @@
+title: Open delta and broken delta: one keeps you running, the other finds faults
+excerpt: They sound the same. One is three-phase power from two transformers. The other is an alarm.
+paper: My original Georgian College report for Power Transmission and Distribution (ELEC 2023), April 2019, written with a lab partner. Original title: Open Delta and Broken Delta Transformer Lab.
+
+<h2>The short answer</h2>
+<ul><li><strong>Open delta:</strong> two transformers doing the job of three, at 58% of the original capacity.</li><li><strong>Broken delta:</strong> three windings in a ring with one corner left open. A voltmeter across the gap reads zero until something goes wrong.</li></ul>
+<h2>Open delta: lose one and keep going</h2>
+<p>Take one transformer out of a delta bank and the other two still make three-phase power. All three line voltages are still there.</p>
+<figure src="open-delta-capacity.svg" alt="Bar chart: three in closed delta 900 VA, two added up 600 VA, two in open delta 520 VA.">For three 300 VA transformers.</figure>
+<p>You might expect two thirds to be left. You only get 58%. Each remaining winding now carries the full line current instead of sharing it, so it reaches its limit sooner.</p>
+<p>We measured 117.7, 115.5 and 117.1 V with a balanced load. They are slightly uneven, and that is normal. It can still make three-phase motors run warm.</p>
+<p><strong>After a failure, cut the load to 58% or less before you put an open delta back in service.</strong> Otherwise you will lose the other two.</p>
+<h2>Broken delta: three voltages that should cancel</h2>
+<p>Three balanced voltages, one after another around a ring, add up to zero. If one changes, they don’t.</p>
+<figure src="broken-delta-voltage.svg" alt="Bar chart of volts at the open corner: zero when all phases are equal, 38.1 with phase R at 86.7 volts, and 113.6 with phase R at 10.9 volts.">We turned down one phase to copy a fault.</figure>
+<table><thead><tr><th>Phase R</th><th>The other phases</th><th>Gap, expected</th><th>Gap, measured</th></tr></thead><tbody><tr><td>86.7 V</td><td>124.6 V</td><td>37.9 V</td><td>38.1 V</td></tr><tr><td>10.9 V</td><td>124.6 V</td><td>113.7 V</td><td>113.6 V</td></tr></tbody></table>
+<p>The gap reads exactly what is missing from the weak phase. It is a remarkably good detector for three wires and a voltmeter.</p>
+<h2>What it is used for</h2>
+<p>Many older plants have an <strong>ungrounded</strong> system. When one phase touches ground, nothing trips and nobody notices. But the other two phases rise to full line voltage above ground, and the next fault is a serious one.</p>
+<p>Three small transformers connected line to ground, with their secondaries in a broken delta, turn that first fault into a voltage that can work a relay or light a lamp. On a complete ground fault, the gap reads <strong>three times</strong> the normal secondary voltage, so pick a relay that can take it.</p>
+<p>The ring usually has a resistor across the gap to stop the small transformers from resonating with the cables. Don’t leave it out.</p>
+<h2>Checking a new delta bank</h2>
+<p>The same idea protects you. <strong>Before closing the last corner of any delta, put a voltmeter across it.</strong> Near zero is good. About twice the winding voltage means one winding is backward, and closing it would be a dead short.</p>
+<h2>Uneven loads on a delta</h2>
+<p>With 171, 200 and 300 Ω loads, we measured line currents of 0.92, 1.08 and 0.84 A. The report multiplied each load’s current by 1.73 and got 1.19, 1.0 and 0.68. That shortcut is only for balanced loads. Combine each pair at the right angle and you get <strong>0.94, 1.10 and 0.85</strong>.</p>
+<h2>What the original report got wrong</h2>
+<ul><li><strong>It described the open-corner voltage as small and high frequency.</strong> Its own table says 113.6 V, which is the missing phase.</li><li><strong>It used 1.73 on unbalanced loads,</strong> as above.</li><li><strong>It wrote that an open delta gives a third of the power.</strong> Its later figure, 520 out of 900 VA, is the right one.</li><li><strong>It gave currents as 0.7 mA.</strong> They are amps.</li><li><strong>It didn’t say what broken delta is for.</strong> The question asked.</li></ul>
+<h2>Sources</h2>
+<ul><li>Readings are from the original report below. Expected voltages and line currents are calculated from them.</li></ul>

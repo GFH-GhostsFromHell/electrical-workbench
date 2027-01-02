@@ -1,0 +1,26 @@
+title: Setting up a DC drive: what the four trim pots do, and the order to set them
+excerpt: MIN, MAX, IR COMP and CUR LIM on a small SCR drive, with the readings that show what each one changes.
+paper: My original Georgian College report for Electronic Motor Control, June 2020. Original title: DC Motor Drives: Speed and Timing.
+
+<h2>The short answer</h2>
+<p>Set <strong>MAX</strong> and <strong>MIN</strong> first with no load, then <strong>CUR LIM</strong> to protect the motor, and <strong>IR COMP</strong> last, with a load on. Turn each one slowly and write down where it started.</p>
+<h2>The drive</h2>
+<figure src="dart-dc-drive.webp" alt="Dart Controls DC motor speed control on a blue panel, with connections for line, armature and field, three test points and labels for four trim pots at the top.">A Dart 125DVE. The four trim pots are under the labels at the top.</figure>
+<h2>How it makes the motor go faster</h2>
+<p>Two electronic switches, called SCRs, turn on partway through each half cycle. Turn on earlier and more of the wave reaches the armature. The field gets its full voltage all the time.</p>
+<figure src="scr-firing-angles.webp" alt="Three oscilloscope screens side by side. The vertical step where the switch turns on moves earlier from left to right.">100, 602 and 1201 rpm. Look for the sharp vertical step. It moves earlier as the speed goes up.</figure>
+<figure src="dc-drive-speed-volts.svg" alt="Line chart: 14 volts gives 100 rpm, 51 volts gives 602 rpm and 101 volts gives 1201 rpm.">Average armature voltage against speed, with no load.</figure>
+<p>The speed follows the average voltage almost in a straight line. The supply stays at 60 Hz. The meter shows 120 Hz on the output only because both halves of the wave are now pointing the same way.</p>
+<h2>The four pots</h2>
+<table><thead><tr><th>Pot</th><th>What it does</th><th>How to set it</th></tr></thead><tbody><tr><td>MAX</td><td>Top speed with the knob at full</td><td>Ours: 1200 rpm</td></tr><tr><td>MIN</td><td>Speed with the knob at zero</td><td>About 100 rpm for the test, then back to 0</td></tr><tr><td>CUR LIM</td><td>Most current the motor can take</td><td>Up to 125% of armature amps</td></tr><tr><td>IR COMP</td><td>Adds voltage as the load rises, to hold speed</td><td>Until it holds speed without surging</td></tr></tbody></table>
+<h2>Why IR COMP matters</h2>
+<p>An armature like this one has about 7.9 Ω. At its full 2.8 A it loses 2.8 × 7.9 = 22 V, out of about 100. Without help, the motor would lose a big part of its speed, as <a href="/load-characteristics-of-a-dc-shunt-motor/">the shunt motor lab</a> showed. IR COMP adds that voltage back.</p>
+<p>Too little, and the motor sags under load. Too much, and the speed surges or hunts. To set it, run at about one third speed, put on a normal load, and turn it up until the speed matches the no-load speed. If it starts to pulse, back off.</p>
+<h2>Setting the current limit</h2>
+<p>The drive’s instructions set it with the motor <strong>stalled</strong>. A stalled motor has no cooling and heats up in seconds. Use a proper brake, never your hand, and keep it to a few seconds. For a 2.8 A motor, 125% is 3.5 A.</p>
+<h2>Test points can kill the drive, or you</h2>
+<p><strong>The “common” on this board is not ground. It is live.</strong> The ground clip of an ordinary oscilloscope is connected to earth, so clipping it there makes a short circuit. That is how earlier classes damaged these drives. Use an isolated or differential probe, and wear the protection the voltage calls for.</p>
+<h2>What the original report got wrong</h2>
+<ul><li><strong>It said the SCRs open and close faster at higher speed.</strong> They always fire 120 times a second. They just fire <em>earlier</em>.</li><li><strong>It mixed up what it was measuring.</strong> It called 94% to 97% the motor’s efficiency. That is armature plus field power divided by supply power, which is the <em>drive’s</em> efficiency. The motor had no load, so its own efficiency was zero.</li><li><strong>Two slips in that arithmetic.</strong> 36.82 + 7.107 is 43.93 W, not 33.93. And the second test used the supply power from the first. The right answers are 94%, 96% and 97%.</li><li><strong>It tested IR COMP with no load.</strong> There is almost nothing for it to correct then, so the test couldn’t show what it does.</li></ul>
+<h2>Sources</h2>
+<ul><li>Readings, screens and photo: the original report below. Armature resistance is from the compound motor lab, on the same model of machine.</li><li>Dart Controls 125D series manual, for the trim pot procedures. Follow the one for your model.</li></ul>

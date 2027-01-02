@@ -1,0 +1,32 @@
+title: Measuring three-phase power with two or three wattmeters
+excerpt: Add the readings and you have total power, even when the load is unbalanced. See it done on four-wire and three-wire systems.
+paper: My original Georgian College report for Power Transmission and Distribution (ELEC 2023), April 2019, written with a classmate. Original title: Three Phase Metering.
+
+<h2>The short answer</h2>
+<p>A four-wire system needs three wattmeters, one for each phase. A three-wire system needs only two. Either way, total power is the sum of the readings. Keep the plus and minus signs when you add.</p>
+<h2>Four wires, balanced load</h2>
+<figure src="wye-metering-drawing.webp" alt="Wye-connected load with an ammeter in each line and a voltmeter across each phase.">The four-wire test: one set of meters for each phase. Drawn for the report.</figure>
+<table><thead><tr><th>Phase</th><th>Voltage</th><th>Current</th><th>Watts</th><th>VARs</th><th>Power factor</th></tr></thead><tbody><tr><td>Red</td><td>120.6 V</td><td>0.72 A</td><td>85.94</td><td>12.09</td><td>0.99</td></tr><tr><td>White</td><td>120.4 V</td><td>0.71 A</td><td>84.58</td><td>11.62</td><td>0.99</td></tr><tr><td>Blue</td><td>121.0 V</td><td>0.70 A</td><td>83.86</td><td>11.88</td><td>0.99</td></tr></tbody></table>
+<p>Total: 85.94 + 84.58 + 83.86 = <strong>254.4 W</strong>.</p>
+<p>Check it from the load. Each phase had 171.4 Ω of resistance, so 120² ÷ 171.4 = 84 W. That agrees with the meters.</p>
+<h2>Four wires, unbalanced load</h2>
+<table><thead><tr><th>Phase</th><th>Volts × amps</th><th>Watts</th><th>Power factor</th></tr></thead><tbody><tr><td>Red</td><td>86.4 VA</td><td>85.50</td><td>0.99</td></tr><tr><td>White</td><td>105.8 VA</td><td>79.39</td><td>0.75</td></tr><tr><td>Blue</td><td>100.1 VA</td><td>56.70</td><td>0.57</td></tr></tbody></table>
+<p>Total: <strong>221.6 W</strong>. The white phase carries the most current but doesn't use the most power. Current alone doesn't tell you power.</p>
+<figure src="unbalanced-phase-power.svg" alt="Red uses 85.5 watts at 0.72 amps. White uses 79.4 watts at 0.88 amps. Blue uses 56.7 watts at 0.83 amps.">Red carries the least current and uses the most power.</figure>
+<p>The resistors alone should use 84 + 72 + 48 = 204 W. The meters read 17.6 W more, mostly on the phases with large coils. Real coils have some resistance and core loss, so that is where I would expect the extra to go.</p>
+<h2>Three wires, two wattmeters</h2>
+<figure src="delta-metering-drawing.webp" alt="Delta-connected load fed by three wires, with no neutral.">The three-wire test. Drawn for the report.</figure>
+<p>With no neutral, all the current that goes out on two wires must come back on the third. Two meters that both use the third wire as their voltage reference catch everything.</p>
+<table><thead><tr><th>Test</th><th>Red meter</th><th>Blue meter</th><th>Total</th></tr></thead><tbody><tr><td>Balanced load</td><td>48.09 W</td><td>56.97 W</td><td><strong>105.1 W</strong></td></tr><tr><td>Unbalanced load</td><td>18.50 W</td><td>73.66 W</td><td><strong>92.2 W</strong></td></tr></tbody></table>
+<p>The two meters disagree even with a balanced load. That is normal, and it isn't a fault. Neither one shows the power of a single phase, so only the sum means anything.</p>
+<h2>Power factor from two wattmeters</h2>
+<p>For a balanced load only:</p>
+<p><strong>tan θ = √3 × (difference ÷ sum)</strong></p>
+<p>Here that is 1.732 × (8.88 ÷ 105.06) = 0.146, so θ is 8.3° and the power factor is 0.99. That agrees with the first test.</p>
+<p>When the power factor drops below 0.5, one meter reads negative. <strong>Subtract it.</strong> Don't swap its leads and add it.</p>
+<h2>What the original report got wrong</h2>
+<ul><li><strong>Balanced three-wire total:</strong> it calculated 122.2 W. It had already found the power factors, 0.79 and 0.93, and then took the cosine of them again. The meters add up to 105.1 W.</li><li><strong>Unbalanced four-wire power:</strong> it listed 105 W and 98.6 W for two phases. Those are close to the volt-amperes. The true values are 79.4 W and 56.7 W.</li><li><strong>A negative VAR reading:</strong> it took this to mean the load was unbalanced. With the two-meter method, a single VAR reading doesn't tell you that.</li></ul>
+<h2>One thing I can't explain</h2>
+<p>In both three-wire tests, the meters show about 1.7 times the power that the listed resistors should draw at 60 V. The voltage or the switch settings were probably written down wrong. The method still holds, but don't use those two tests to check the load.</p>
+<h2>Sources</h2>
+<ul><li>Readings are from the original report below. I recalculated every result.</li></ul>

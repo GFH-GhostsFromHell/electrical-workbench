@@ -1,0 +1,64 @@
+# Local-only test stack. Never point this at a production database or domain.
+name: ewb-blog-local
+services:
+  db:
+    image: mariadb:11.4
+    environment:
+      MARIADB_DATABASE: ewb_blog_local
+      MARIADB_USER: ewb_blog_local
+      MARIADB_PASSWORD: ${EWB_WP_DB_PASSWORD:?Set a private database password}
+      MARIADB_ROOT_PASSWORD: ${EWB_DB_ROOT_PASSWORD:?Set a separate root password}
+    volumes:
+      - db-data:/var/lib/mysql
+    networks:
+      - database
+    healthcheck:
+      test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+  wordpress:
+    image: wordpress:php8.3-apache
+    working_dir: /var/www/html/blog
+    environment:
+      WORDPRESS_DB_HOST: db:3306
+      WORDPRESS_DB_NAME: ewb_blog_local
+      WORDPRESS_DB_USER: ewb_blog_local
+      WORDPRESS_DB_PASSWORD: ${EWB_WP_DB_PASSWORD:?Set a private database password}
+      WORDPRESS_CONFIG_EXTRA: |
+        define('WP_HOME', 'http://127.0.0.1:8088/blog');
+        define('WP_SITEURL', 'http://127.0.0.1:8088/blog');
+        define('WP_ENVIRONMENT_TYPE', 'local');
+        define('DISALLOW_FILE_EDIT', true);
+    volumes:
+      - wp-data:/var/www/html/blog
+      - ./upload-limits.ini:/usr/local/etc/php/conf.d/zz-ewb-local.ini:ro
+    networks:
+      - database
+      - web
+    depends_on:
+      db:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "php", "-r", "exit(@fsockopen('127.0.0.1', 80) ? 0 : 1);"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+  edge:
+    image: nginx:alpine
+    ports:
+      - "127.0.0.1:8088:80"
+    volumes:
+      - ./nginx.conf:/etc/nginx/conf.d/default.conf:ro
+    networks:
+      - web
+    depends_on:
+      wordpress:
+        condition: service_healthy
+networks:
+  database:
+    internal: true
+  web: {}
+volumes:
+  db-data:
+  wp-data:

@@ -1,0 +1,29 @@
+title: Designing a small control panel: lessons from our plating machine
+excerpt: We bought the box before we finished the design. Here is what we would do differently, with photos.
+paper: My original Georgian College presentation on the same project, December 2020, made with a partner. Original title: Electroplating Machine presentation.
+
+<h2>The short answer</h2>
+<p>Finish the layout, then buy a box at least 25% bigger than it needs. Keep 120 V away from people with wet hands. And put a ferrule on every stranded wire. We learned all three the hard way.</p>
+<p>This article is about the controls. <a href="/electroplating-machine/">The plating itself is here</a>.</p>
+<h2>The panel</h2>
+<figure src="plating-control-panel.webp" alt="An open control panel: a power supply on the left, a PLC at the top, and a row of four relays, a breaker and terminals below, with grey wireway around them.">PLC at the top. Power supply, relays, breaker and grounds below. Cables leave through sealed glands at the bottom.</figure>
+<ul><li><strong>A PLC</strong> built around a Raspberry Pi.</li><li><strong>Four relays.</strong> The PLC switches the relays, and the relays switch the heaters, pump and plating current.</li><li><strong>A 24 V supply</strong> for the controls.</li><li><strong>Fuses</strong> on the DC, so a splash doesn’t take out the PLC.</li></ul>
+<h2>Keeping 120 volts away from the tank</h2>
+<figure src="plating-operator-box.webp" alt="A grey box held in one hand, with a small digital display showing volts and amps, and six red and black sockets.">The box you use beside the tank. Only 24 V goes to it.</figure>
+<p>This was the best decision in the project. The main panel sits two metres away. The part you touch with wet gloves has only 24 V in it.</p>
+<p>The heaters still run on 120 V <em>in</em> the liquid. So those circuits need a <strong>GFCI</strong>. Our report relied on a power bar, and that is not the same thing.</p>
+<h2>What we got wrong</h2>
+<table><thead><tr><th>Problem</th><th>Do this instead</th></tr></thead><tbody><tr><td>The box was too small</td><td>Draw it first, then add 25%</td></tr><tr><td>24 V and 120 V shared a wireway</td><td>Separate them, or use wire rated for the higher voltage</td></tr><tr><td>Wires slipped out of terminals</td><td>Ferrules, and a tug test on every one</td></tr><tr><td>Two pulse timers, neither worked</td><td>Test parts on the bench first</td></tr><tr><td>The tank leaked between chambers</td><td>Fill it with water for a day first</td></tr><tr><td>Too many wires for the ground bar</td><td>Two-level terminals</td></tr></tbody></table>
+<h2>Ferrules</h2>
+<p>A ferrule is a small metal sleeve for the end of a stranded wire. Without one, the strands spread when you tighten the screw, a few get left out, and the connection works loose. They cost pennies. Use the right crimper and not pliers.</p>
+<h2>Will it get too hot?</h2>
+<p>Everything in a sealed box turns into heat. Add up the losses of the supply, the relays and the PLC, and compare with what the box can give off through its sides. We did one of these, and it is in the full report. If it is close, use a bigger box before you add a fan. A fan brings in dust and fumes, and ours was beside acid.</p>
+<h2>What it cost</h2>
+<p>About $1500 to $1600 in parts, in 2020. The PLC was the largest item, at $360. The power supply, cable and ground terminals were donated, so a fair price would be higher.</p>
+<p>Was the PLC needed? For four switches, no. Plain relays would do. It earns its place when you add timing, temperature control and alarms. We never got to those.</p>
+<h2>If I built it again</h2>
+<ol><li>Use the PLC to control temperature and not just switch the heaters.</li><li>Time each step, and shut off at the end.</li><li>Stop the plating current if the air pump stops. That alone would have saved test 6.</li><li>Put a lid on the tank.</li><li>Put GFCI on everything near the liquid.</li></ol>
+<h2>What the original report got wrong</h2>
+<ul><li><strong>The pH target doesn’t match the report.</strong> The slides say 5.5 to 6.5. The report says 3.8 to 4.2.</li><li><strong>The cost is given two ways:</strong> $1476 in the text, and $1575 in the parts list.</li><li><strong>It calls 120 V “high voltage.”</strong> It is low voltage in the trade. It still kills.</li><li><strong>It says a machine for sale would be $2000.</strong> That leaves nothing for labour, testing or approval. Nothing electrical can be sold in Ontario without being approved.</li></ul>
+<h2>Sources</h2>
+<ul><li>Photos and design details are from the original report and presentation below.</li></ul>
