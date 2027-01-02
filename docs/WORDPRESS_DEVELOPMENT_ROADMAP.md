@@ -138,4 +138,6 @@ Plugin 0.9.13 adds three DC generator labs and four single-phase transformer lab
 
 Plugin 0.9.14 adds six AC circuit labs, two transformer RLC labs and four three-phase transformer labs, for fifty-seven of about 80. The inductor lab uses the handwritten data sheet at the end of the paper, because the typed table had the series current wrong.
 
-Plugin 0.9.15 adds the remaining power quality labs, insulation and relay testing, two alternator labs and four transmission labs, for sixty-nine of about 80. Three power quality papers are pre-labs with no readings, and their articles say so. Next: ETAP, protection, instrumentation and the project posts.
+Plugin 0.9.15 adds the remaining power quality labs, insulation and relay testing, two alternator labs and four transmission labs, for sixty-nine of about 80. Three power quality papers are pre-labs with no readings, and their articles say so.
+
+Plugin 0.9.16 adds five ETAP studies, three protection papers and two instrument labs, for seventy-nine articles. The ETAP 2 article shows that the line was entered as 0.2 + j0 ohms, which explains most of its 15% gap. Next: the twelve remaining papers, which are projects, drawings and programming work.

@@ -1,0 +1,26 @@
+title: Measuring tank level with a pressure sensor, and setting it up right
+excerpt: The line was perfectly straight and a third of an inch high from end to end. That is a zero error, and the cause was easy to find.
+paper: My original Georgian College report for Instrumentation (ELEC 3002), November 2020, worked from a video of the lab. Original title: Differential-Pressure Level Transmitter.
+
+<h2>The short answer</h2>
+<p>The deeper the water, the higher the pressure at the bottom. Put a pressure sensor there and you have a level gauge. The shape of the tank doesn’t matter. Only the <strong>height</strong> does, and how heavy the liquid is.</p>
+<h2>The setup</h2>
+<figure src="level-from-pressure.svg" alt="Tank of water with a pressure sensor at the bottom. 4 inches gives 0 volts and 22 inches gives 5 volts.">Open to the air at the top, so one side of the sensor just sees the room.</figure>
+<p>We set it so 4 inches gives 0 V and 22 inches gives 5 V. That is 18 inches of range, so each inch is worth 5 ÷ 18 = 0.278 V.</p>
+<h2>What we got</h2>
+<table><thead><tr><th>Level</th><th>Should be</th><th>Was</th></tr></thead><tbody><tr><td>4 in</td><td>0.00 V</td><td>0.07 V</td></tr><tr><td>8 in</td><td>1.11 V</td><td>1.21 V</td></tr><tr><td>12 in</td><td>2.22 V</td><td>2.32 V</td></tr><tr><td>16 in</td><td>3.33 V</td><td>3.41 V</td></tr><tr><td>20 in</td><td>4.44 V</td><td>4.51 V</td></tr><tr><td>22 in</td><td>5.00 V</td><td>5.16 V</td></tr></tbody></table>
+<figure src="level-transmitter-error.svg" alt="Line chart of error in inches of water. It stays between 0.24 and 0.40 inches high from 4 to 20 inches, then rises to 0.58 at 22.">The same readings, turned into inches.</figure>
+<p>The error is nearly the same all the way up, about a third of an inch high. The slope is right: I get 0.279 V per inch from the readings, against 0.278.</p>
+<p>That is the signature of a <strong>zero</strong> error:</p>
+<ul><li><strong>Same error everywhere:</strong> adjust the zero.</li><li><strong>Error that grows with the level:</strong> adjust the span.</li><li><strong>A curve:</strong> the sensor is worn out, or it is the wrong one.</li><li><strong>Different going up than going down:</strong> something is sticking, or there is air in the tube.</li></ul>
+<h2>Calibrating it</h2>
+<ol><li>Bleed all the air out of the small tube to the sensor. One bubble ruins everything.</li><li>Hold the level at the bottom mark and set the zero.</li><li>Hold it at the top mark and set the span.</li><li>Go back to the bottom. Setting the span moved the zero.</li><li>Repeat until both are right. It usually takes three or four passes.</li><li>Then check it going up <em>and</em> coming down.</li></ol>
+<p>In this lab the zero ran out of adjustment at 0.075 V. That is why the whole line is high.</p>
+<h2>What changes the reading</h2>
+<ul><li><strong>A different liquid.</strong> Oil is lighter than water, so the same height gives less pressure. Correct for its density.</li><li><strong>Temperature.</strong> Water at 60 °C is about 1.5% lighter than at 20.</li><li><strong>A sealed tank.</strong> Pressure on top of the liquid adds to the reading. Connect the other side of the sensor to the top of the tank. That is what “differential” is for.</li><li><strong>Where you mount it.</strong> Move the sensor down a foot and it reads a foot high.</li></ul>
+<h2>Why plants use 4 to 20 mA</h2>
+<p>With 0 to 5 V, an empty tank and a broken wire both read zero. With 4 to 20 mA, empty is 4, and a broken wire is 0. You know the difference right away. Current also doesn’t care how long the wire is.</p>
+<h2>What the original report got wrong</h2>
+<ul><li><strong>It said the readings were within 1 mV.</strong> They were 66 to 160 mV off.</li><li><strong>It blamed repeated calibrations for the offset.</strong> Repeating is how you remove it. The zero was at the end of its travel.</li><li><strong>Its percent column is wrong.</strong> 4 inches is 0% and 6 is 11%. It lists 10 and 20.</li><li><strong>It called the flow meter the sensor.</strong> The pressure transmitter is. The flow meter only shows how fast the tank is filling.</li><li><strong>It said you start at 4 inches to avoid atmospheric pressure.</strong> That cancels out at any level. It is to keep air out of the bottom connection.</li></ul>
+<h2>Sources</h2>
+<ul><li>Readings are from the original report below. Errors and slope are recalculated.</li></ul>

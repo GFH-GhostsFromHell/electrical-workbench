@@ -1,0 +1,26 @@
+title: The software and the hand calculation disagreed. The software’s model was wrong.
+excerpt: A 15% gap was put down to “more parameters.” One wrong box explains most of it, and a ground fault that drew nothing explains itself.
+paper: My original Georgian College report for Power Transmission and Distribution 2 (ELEC 3009), October 2020, done in ETAP software. Original title: Introduction to ETAP (Lab 6, a short circuit study).
+
+<h2>The short answer</h2>
+<p>We worked out a fault by hand and got 30.1 kA. The software said 34.7. The report blamed the software’s extra detail. The real reason is on the diagram: the transmission line was entered as <strong>0.2 ohms of resistance and no reactance</strong>. It should have been 20 ohms of reactance.</p>
+<h2>Finding the mistake</h2>
+<figure src="model-against-hand.svg" alt="Bar chart: by hand 30.1 kiloamps, ETAP 34.7, and by hand with the line left out 32.9.">Three-phase fault on the 13.8 kV bus.</figure>
+<p>Look at what each source feeds into the fault:</p>
+<table><thead><tr><th>Source</th><th>By hand</th><th>ETAP</th></tr></thead><tbody><tr><td>Generator, through the line</td><td>9.2 kA</td><td>12.0 kA</td></tr><tr><td>Motor, right at the fault</td><td>20.9 kA</td><td>22.7 kA</td></tr></tbody></table>
+<p>The generator’s share is off by 30%, so look on that side first. Leave the line out of the hand calculation and its share becomes <strong>11.95 kA. ETAP says 11.953.</strong> That is no coincidence.</p>
+<p>The motor’s share is 8.5% high. That means its reactance in the model works out to about 18.4% and not 20%. I can’t tell why from the report. With both changes, the hand method also gives the software’s phase-to-phase answer, 29.245 kA.</p>
+<p>The rule: <strong>when two answers differ by more than a few percent, something is different. Find it.</strong> Checking each source by itself is the quickest way.</p>
+<h2>The ground fault that drew nothing</h2>
+<figure src="fault-by-type.svg" alt="Bar chart: three phase 34.7 kiloamps, two phases 29.2, two phases and ground 29.2, one phase to ground 0.">From the ETAP reports.</figure>
+<p>One phase to ground gives <strong>zero</strong>. There is no error here. This part of the system has no connection to ground. With no way back to the source, no current flows.</p>
+<p>It also explains why two phases to ground gives the same answer as two phases alone. The ground adds nothing.</p>
+<p>That isn’t good news. On an ungrounded system:</p>
+<ul><li>the first ground fault doesn’t trip anything</li><li>the other two phases rise to full line voltage above ground</li><li>the second fault, somewhere else, is a phase-to-phase fault through the building steel</li></ul>
+<p>So it needs a ground detector, and someone who goes looking when it lights up. <a href="/open-delta-and-broken-delta-transformer/">Here is how one works</a>.</p>
+<h2>Motors feed faults</h2>
+<p>Two thirds of this fault came from the motor. A spinning motor becomes a generator for a few cycles. If you size breakers from the utility’s figure alone, you can come up short.</p>
+<h2>What the original report got wrong</h2>
+<ul><li><strong>It said the software was less consistent because it has more parameters.</strong> The input was wrong.</li><li><strong>It gave the motor’s share of the phase-to-phase fault as 11.8 kA.</strong> The two shares have to add up to 25.4, so it is 17.6.</li><li><strong>It said the motor’s share is bigger because it is closer.</strong> That is the right idea. It is the lower impedance that matters.</li><li><strong>It never explained the zero.</strong></li><li><strong>Its page on phase shift is from another lab,</strong> and doesn’t answer the question.</li></ul>
+<h2>Sources</h2>
+<ul><li>ETAP values and the one-line diagram are from the original report below. The test without the line is my own calculation.</li></ul>

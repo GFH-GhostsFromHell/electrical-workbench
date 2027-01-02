@@ -542,7 +542,53 @@ def power_quality():
     bars("line-receiving-voltage", "120 V sent. This is what arrived", [("No load", 122.5), ("Resistor", 77.5), ("Coil", 59.3), ("Resistor + coil", 75.2), ("Resistor + capacitor", 149.6, AMBER), ("Capacitor", 176.2, AMBER)], " V", digits=0, label_w=245)
 
 
+def protection():
+    """ETAP studies, protection and instruments."""
+    import math
+    G = "#66788a"
+    bars("tie-breaker-duty", "Fault current the breaker must stop", [("Breaker rating", 33.5, G), ("Tie open", 32.4), ("Tie closed", 43.2, AMBER)], " kA", digits=1, label_w=190)
+    bars("fault-by-type", "Fault current at the same bus", [("Three phase", 34.7), ("Two phases", 29.2), ("Two and ground", 29.2), ("One and ground", 0.0, AMBER)], " kA", digits=1, label_w=200)
+    bars("model-against-hand", "Same system, two answers", [("By hand", 30.1), ("ETAP", 34.7, AMBER), ("By hand, no line", 32.9, G)], " kA", digits=1, label_w=200)
+    bars("line-out-fault-current", "Three-phase fault at bus 2", [("Both lines in", 2.89), ("One line out", 1.35, AMBER)], " kA", digits=2, label_w=170)
+    b = [t(24, 40, "Two lines feed bus 2", 27, weight=700), line(80, 110, 290, 110, INK, 7), line(430, 110, 640, 110, INK, 7), line(230, 310, 490, 310, "#c0392b", 7), t(185, 92, "Bus 5", 22, "middle", weight=600), t(535, 92, "Bus 4", 22, "middle", weight=600), t(360, 346, "Bus 2: the fault", 23, "middle", "#c0392b", 700)]
+    b += [line(260, 110, 260, 178, G, 4), line(260, 222, 260, 310, G, 4), line(460, 110, 460, 310, BLUE, 5), f'<rect x="246" y="178" width="28" height="44" fill="#fff" stroke="#c0392b" stroke-width="4"/>', t(230, 196, "breaker", 21, "end", "#c0392b", 600), t(230, 222, "open", 21, "end", "#c0392b", 600), t(478, 210, "the long way", 21, "start", BLUE, 600), t(478, 236, "is all that is left", 21, "start", BLUE, 600), line(290, 110, 430, 110, BLUE, 4)]
+    svg("five-bus-line-out", 370, b, "Bus 2 is fed from bus 5 and bus 4. The breaker on the line from bus 5 is open, so the longer line from bus 4 is the only path left.")
+    bars("transformer-out-voltage", "Voltage at the load", [("Both transformers", 93.2), ("One transformer", 89.4, AMBER)], "%", digits=1, label_w=210)
+    bars("ground-fault-higher", "Fault current at the load bus", [("One phase to ground", 11.8, AMBER), ("Three phase", 8.7), ("Two phases", 7.5)], " kA", digits=1, label_w=250)
+    bars("load-flow-steps", "Voltage at each step", [("Generator", 100.0, G), ("After transformer 1", 94.5), ("After the line", 92.1), ("At the load", 90.0, AMBER)], "%", digits=1, label_w=230)
+    chart("fault-current-by-distance", "Fault current falls with distance", [("Three phase", BLUE, [(0, 2.20), (1, 1.37), (2, 0.88)]), ("Phase to phase", AMBER, [(0, 1.90), (1, 1.18), (2, 0.76)]), ("To ground", PURPLE, [(0, 1.71), (1, 1.01), (2, 0.65)])], "Line sections away from the source", "Amps", [0, 1, 2], [0, 0.5, 1, 1.5, 2, 2.5])
+    bars("pickup-against-fault", "What the phase relay sees", [("Normal load", 0.84, G), ("Trip setting", 1.67, "#c0392b"), ("Ground fault, far end", 1.63, AMBER), ("Phase fault, far end", 1.90)], " A", digits=2, label_w=240)
+    # impedance circles
+    k, ox, oy = 1.05, 200, 400
+    b = [t(24, 40, "What a distance relay sees", 27, weight=700), line(ox, 64, ox, 440, G, 2), line(40, oy, 690, oy, G, 2), t(ox - 10, 82, "Coil ohms", 20, "end", G), t(690, oy + 28, "Resistor ohms", 20, "end", G)]
+    for d, c, lab, ly in ((207, AMBER, "Zone 2: trips after a delay", 130), (153, BLUE, "Zone 1: trips at once", 290)):
+        a = math.radians(82); cx, cy = ox + k * d / 2 * math.cos(a), oy - k * d / 2 * math.sin(a)
+        b += [f'<circle cx="{cx:.1f}" cy="{cy:.1f}" r="{k * d / 2:.1f}" fill="{c}" fill-opacity=".1" stroke="{c}" stroke-width="4"/>']
+    for z, ang, lab in ((60.6, 81.4, "1. Middle"), (181.8, 82.3, "2. Far end")):
+        a = math.radians(ang); b += [f'<circle cx="{ox + k * z * math.cos(a):.1f}" cy="{oy - k * z * math.sin(a):.1f}" r="8" fill="#c0392b"/>']
+    b += [t(ox + 24, oy - 54, "1", 23, "start", "#c0392b", 700), t(ox + 40, oy - 178, "2", 23, "start", "#c0392b", 700), t(350, 250, "Zone 2: after a delay", 22, "start", AMBER, 700), t(350, 340, "Zone 1: at once", 22, "start", BLUE, 700), line(345, 244, 316, 268, AMBER, 2.5), line(345, 334, 284, 334, BLUE, 2.5)]
+    a = math.radians(45.7); b += [f'<circle cx="{ox + k * 400 * math.cos(a):.1f}" cy="{oy - k * 400 * math.sin(a):.1f}" r="9" fill="#2f8f4e"/>', t(ox + k * 400 * math.cos(a) - 18, oy - k * 400 * math.sin(a) - 4, "Normal load", 21, "end", "#2f8f4e", 700)]
+    svg("distance-relay-zones", 452, b, "Two circles from the origin. Fault 1 is inside the small circle, zone 1. Fault 2 is only inside the larger circle, zone 2. Normal load is far outside both.")
+    f4 = lambda m, d: d * (0.02434 + 5.64 / (m * m - 1))
+    ms = (1.8, 2, 2.25, 2.5, 3, 3.5, 4, 5, 6)
+    chart("recloser-curve", "Same curve, two settings", [("Recloser, dial 0.5", BLUE, [(m, f4(m, .5)) for m in ms]), ("Feeder breaker, dial 1.0", AMBER, [(m, f4(m, 1)) for m in ms])], "Times pickup", "Seconds", [1, 2, 3, 4, 5, 6], [0, 0.5, 1, 1.5, 2, 2.5, 3], dots=False)
+    b = [t(24, 40, "One fast try, then a slow one", 27, weight=700), line(40, 210, 690, 210, INK, 3)]
+    for x, w, c, l1, l2 in ((60, 60, "#c0392b", "Fast trip", "0.05 s"), (420, 170, "#c0392b", "Slow trip", "0.26 s")):
+        b += [f'<rect x="{x}" y="130" width="{w}" height="80" fill="{c}" fill-opacity=".85"/>', t(x + w / 2, 92, l1, 23, "middle", weight=700), t(x + w / 2, 118, l2, 21, "middle")]
+    b += [t(270, 160, "Open, about 1 second", 22, "middle", weight=600), t(270, 188, "time for a branch to fall clear", 20, "middle"), t(644, 176, "open", 22, "middle", weight=600), t(40, 244, "Not to scale", 19, "start", G)]
+    svg("recloser-sequence", 262, b, "A fast trip of 0.05 seconds, about a second open, then a slow trip of 0.26 seconds.")
+    b = [t(24, 40, "Level is pressure at the bottom", 27, weight=700), f'<rect x="90" y="80" width="170" height="280" fill="#fff" stroke="{INK}" stroke-width="4"/>', f'<rect x="92" y="130" width="166" height="228" fill="{BLUE}" fill-opacity=".25"/>', line(92, 130, 258, 130, BLUE, 4), line(92, 320, 258, 320, AMBER, 3, 'stroke-dasharray="8 6"')]
+    b += [t(276, 138, "22 in: 5 V", 22, "start", BLUE, 700), t(276, 314, "4 in: 0 V", 22, "start", AMBER, 700), line(260, 344, 430, 344, INK, 4), f'<circle cx="466" cy="344" r="36" fill="#fff" stroke="{INK}" stroke-width="4"/>', t(466, 352, "LT", 24, "middle", weight=700), line(502, 344, 590, 344, INK, 3, 'stroke-dasharray="8 6"'), t(604, 351, "0 to 5 V", 22, "start", weight=600), t(466, 290, "pressure sensor", 21, "middle")]
+    svg("level-from-pressure", 396, b, "A tank of water with a pressure sensor at the bottom. 4 inches gives 0 volts and 22 inches gives 5 volts.")
+    chart("level-transmitter-error", "How far off, in inches of water", [("", AMBER, [(4, .27), (6, .40), (8, .36), (10, .34), (12, .35), (14, .33), (16, .28), (18, .32), (20, .24), (22, .58)])], "Real level (inches)", "Inches too high", [4, 8, 12, 16, 20, 24], [0, 0.2, 0.4, 0.6, 0.8], legend_on=False)
+    T = (3, 5.1, 10.1, 15.1, 20, 25.2, 30.1, 35.1, 40.3, 45.1, 50.1, 55, 60.1, 65.1, 70, 75, 80, 85.1, 90, 95.2, 99.3)
+    TC = (.368, .888, .959, 1.549, 2.161, 2.607, 3.099, 3.58, 4.05, 4.56, 5.03, 5.54, 6.1, 6.6, 7.09, 7.62, 8.14, 8.7, 9.16, 9.7, 10.15)
+    RT = (.24, .223, .413, 1.213, 1.798, 2.333, 2.908, 3.393, 3.857, 4.38, 4.86, 5.35, 5.84, 6.33, 6.82, 7.32, 7.83, 8.35, 8.85, 9.37, 9.88)
+    chart("temperature-sensor-error", "How far off, in degrees", [("Thermocouple", AMBER, [(a, v * 10 - a) for a, v in zip(T, TC)]), ("RTD", BLUE, [(a, v * 10 - a) for a, v in zip(T, RT)])], "Thermometer (\u00b0C)", "\u00b0C off", [0, 20, 40, 60, 80, 100], [-8, -6, -4, -2, 0, 2, 4, 6])
+
+
 def main():
+    protection()
     power_quality()
     circuits()
     generators()

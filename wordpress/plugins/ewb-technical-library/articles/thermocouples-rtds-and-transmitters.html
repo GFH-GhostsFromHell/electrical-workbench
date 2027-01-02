@@ -1,0 +1,26 @@
+title: Thermocouple or RTD? Our “bad” sensor was the steadier one
+excerpt: The report threw out the RTD because it read low. But it read low by the same amount every time, and that is easy to fix.
+paper: My original Georgian College report for Instrumentation (ELEC 3002), October 2020, worked from a video of the lab. Original title: Thermocouples, RTDs and Transmitters.
+
+<h2>The short answer</h2>
+<p>A sensor that is always wrong by the same amount is a <strong>good</strong> sensor that needs adjusting. One that drifts as it heats up is harder to fix. In this lab the RTD was the first kind and the thermocouple was the second.</p>
+<h2>What they are</h2>
+<ul><li><strong>Thermocouple:</strong> two different metals joined at the tip. Heat makes a tiny voltage. It is cheap, tough, fast, and good to very high temperatures.</li><li><strong>RTD:</strong> a fine platinum wire. Its resistance goes up as it heats. It is more accurate and steadier, but slower and easier to break.</li></ul>
+<h2>The test</h2>
+<p>We put both in snow and water and heated it from 3 °C to 99 °C. Each had a transmitter that gave 0.1 V per degree.</p>
+<figure src="temperature-sensor-error.svg" alt="Line chart of error. After a rough start below 20 degrees, the RTD stays 1 to 2 degrees low. The thermocouple climbs from about 0.2 high at 50 degrees to 2.2 high at 99.">Compared with the thermometer.</figure>
+<table><thead><tr><th>Thermometer</th><th>Thermocouple</th><th>RTD</th></tr></thead><tbody><tr><td>40.3 °C</td><td>+0.2</td><td>−1.7</td></tr><tr><td>60.1 °C</td><td>+0.9</td><td>−1.7</td></tr><tr><td>80.0 °C</td><td>+1.4</td><td>−1.7</td></tr><tr><td>90.0 °C</td><td>+1.6</td><td>−1.5</td></tr></tbody></table>
+<h2>Reading the chart</h2>
+<p><strong>The RTD</strong> sits about 1.6° low from 45° up to 95°. Add 1.6 and it is within a few tenths. That is a zero adjustment.</p>
+<p><strong>The thermocouple</strong> starts close and drifts to 2.2° high. Its slope is off, so it needs a span adjustment as well.</p>
+<p>Below 20° both are all over the place. Look at the thermocouple at 5°: it is 3.8° high. That isn’t the sensors. <strong>There was ice in the water.</strong> A bucket of melting snow has warm and cold spots, and the sensors weren’t in the same one. Stir it, and keep the tips together.</p>
+<h2>Wiring mistakes to look for</h2>
+<ul><li><strong>Thermocouple on copper wire.</strong> You need matching extension wire all the way. Ordinary wire adds an error that changes with the room temperature.</li><li><strong>Thermocouple leads reversed.</strong> The reading goes <em>down</em> as it gets hotter. In North America, the red lead is the negative one.</li><li><strong>Wrong type setting.</strong> Ours was type J. Set the controller for K and it is wrong, but looks believable.</li><li><strong>RTD with two wires on a long run.</strong> The lead resistance reads as heat. Use three or four wires. On a 100 Ω platinum RTD, each extra 0.4 Ω is a whole degree.</li></ul>
+<p>A quick test: an RTD reads about 110 Ω at room temperature. A thermocouple reads nearly a short.</p>
+<p>Our first reading agrees. The RTD was <strong>109.6</strong> at room temperature. The table calls that volts, but for a 100 Ω platinum RTD it is the resistance at about 25 °C.</p>
+<h2>Which one should you use?</h2>
+<table><thead><tr><th>If you need</th><th>Use</th></tr></thead><tbody><tr><td>Over about 600 °C</td><td>Thermocouple</td></tr><tr><td>Fast response</td><td>Thermocouple</td></tr><tr><td>Close control</td><td>RTD</td></tr><tr><td>Long-term stability</td><td>RTD</td></tr></tbody></table>
+<h2>What the original report got wrong</h2>
+<ul><li><strong>It said the thermocouple was within 5 mV.</strong> It was off by as much as 220 mV at the top, and more at 5°.</li><li><strong>It called the RTD neither accurate nor precise.</strong> It wasn’t accurate. It was very precise.</li><li><strong>It blamed ice for the RTD’s error all the way to boiling.</strong> The ice was gone by then.</li><li><strong>It called 0 °C absolute zero.</strong> Absolute zero is −273 °C.</li><li><strong>It blamed the thermometer for being slow,</strong> but still used it as the reference. With a slow reference, heat slowly and wait before each reading.</li></ul>
+<h2>Sources</h2>
+<ul><li>Readings are from the original report below. Errors are recalculated.</li></ul>
