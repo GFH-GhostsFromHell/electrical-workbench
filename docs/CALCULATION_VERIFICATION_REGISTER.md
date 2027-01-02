@@ -7,7 +7,7 @@ Scope: CSA C22.1:24 with the 2024 Ontario amendments. **No entry was compared wi
 | Status | Meaning | Count |
 | --- | --- | --- |
 | PASS | The arithmetic matches a hand-worked answer, and the rule was compared with text published by ESA, CSA, IAEI or a provincial authority, or uses no rule | 25 |
-| UNVERIFIED | The arithmetic matches, but the rule or table rests on course keys, study guides or typed values | 33 |
+| UNVERIFIED | The arithmetic matches, but the rule or table rests on course keys, study guides or typed values | 34 |
 | FAIL | The app’s answer is wrong | 0 |
 
 Sources, fixes and open questions: [CEC2024_CALCULATION_AUDIT_20261227.md](CEC2024_CALCULATION_AUDIT_20261227.md). Table rows: [CEC2024_TABLE_VERIFICATION_REGISTER.json](CEC2024_TABLE_VERIFICATION_REGISTER.json).
@@ -817,6 +817,20 @@ Sources, fixes and open questions: [CEC2024_CALCULATION_AUDIT_20261227.md](CEC20
 
 
 ## Other
+
+### Standby generator load — UNVERIFIED
+
+| | |
+| --- | --- |
+| Rule or table | 14-612, 28-904 |
+| Formula and units | Running amps × volts, + spare. Hardest start = everything running, with one motor at its locked-rotor amps |
+| Assumptions | kVA added straight, and kW taken as kVA when no power factor is given. Both give the larger answer |
+| Worked example | 240 V: 20 A of heat and a 16 A motor of 80 A locked rotor, 20% spare |
+| Expected | needKw 10.37, startKva 24 |
+| Actual | needKw 10.368, startKva 24 |
+| Rule checked against | Not confirmed: Nameplate arithmetic |
+| Platforms | Web, Android, Windows (same page); iPhone (hosted page) |
+| Still open | Rule numbers and clearances need licensed copies |
 
 ### Vehicle charger or hot tub circuit — UNVERIFIED
 

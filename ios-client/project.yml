@@ -287,6 +287,14 @@ targets:
         buildPhase: resources
       - path: GeneratedWorksheets/transformer-install.html
         buildPhase: resources
+      - path: GeneratedWorksheets/generator-install.html
+        buildPhase: resources
+      - path: GeneratedWorksheets/generator-install-engine.js
+        buildPhase: resources
+      - path: GeneratedWorksheets/generator-install.js
+        buildPhase: resources
+      - path: GeneratedWorksheets/one-line-standby.js
+        buildPhase: resources
       - path: GeneratedWorksheets/transformer-install-engine.js
         buildPhase: resources
       - path: GeneratedWorksheets/transformer-install.js

@@ -241,7 +241,7 @@ const GROUPS = {
   box: ['calc-box-fill','wire-connector-selector','receptacle-installation'],
   fire: ['calc-firealarm','calc-class-circuits'],
   welder: ['calc-welders'], capacitor: ['calc-capacitor'], refrigeration: ['calc-refrigeration'], tap: ['calc-tap'], firepump: ['calc-firepump'],
-  industrial: ['calc-motors','complete-circuit','calc-heating','standby-generator','home-circuits'],
+  industrial: ['calc-motors','complete-circuit','calc-heating','standby-generator','generator-install','home-circuits'],
   field: ['burial-depth','strut-rack','installation-route-planner','service-mast','overhead-line-layout']
 };
 function reviewContext(c, tools = []) {
@@ -307,6 +307,7 @@ const REFERENCE_TOOLS = {
   'receptacle-installation':['Section 26 — receptacles'],
   'complete-circuit':['Rule 8-102 — voltage drop','Section 28 — motors and generators, if it feeds a motor','Section 12 — conduit fill','Section 26 — transformers, if one is used'],
   'home-circuits':['Section 26 — electrical equipment','Section 86 — EV charging, if applicable','Section 68 — pools, tubs and spas, if applicable'],
+  'generator-install':['Rule 14-612 — transfer equipment','Section 10 — grounding and bonding','Rules 28-900 to 28-914 — generators','Section 46 — emergency systems, if it feeds life safety loads'],
   'standby-generator':['Section 14 — protection','Section 26 — electrical equipment'],
 };
 const DRAWING_ITEMS = {

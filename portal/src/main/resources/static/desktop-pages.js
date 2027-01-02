@@ -14,7 +14,7 @@ function add(b,rec){const rows=raw(b);rows.push({...rec,_syncId:uuid()});write(b
 function update(b,sid,patch){write(b,raw(b).map(r=>(r._syncId||r.id)===sid?{...r,...patch}:r));}
 function remove(b,sid){write(b,raw(b).filter(r=>(r._syncId||r.id)!==sid));}
 let listening=false;
-function sync(buckets,refresh){if(!w.EWAccountSync)return;const s=id('sync');if(!listening){listening=true;w.EWAccountSync.onStatus(m=>{if(s)s.textContent=m.replace('Offline changes kept on this device. Sign in to sync','Saved on this PC. Sign in from Online workspace to sync.');});}buckets.forEach(b=>w.EWAccountSync.register(b,keyOf(b),refresh));}
+function sync(buckets,refresh){if(!w.EWAccountSync)return;const s=id('sync');if(!listening){listening=true;w.EWAccountSync.onStatus(m=>{if(s)s.textContent=!(w.chrome&&w.chrome.webview)?m:m.replace('Offline changes kept on this device. Sign in to sync','Saved on this PC. Sign in from Online workspace to sync.');});}buckets.forEach(b=>w.EWAccountSync.register(b,keyOf(b),refresh));}
 // The same rules as parseEntry in calculation-results.js: "1,500" is 1500 and anything unclear is null. Tested against number-entry-cases.txt.
 function number(t){t=String(t??'').trim().replace(/[\u00a0\u202f]/g,' ').replace(/^\u2212/,'-');if(/^[+-]?[1-9]\d{0,2}(?:([ ,])\d{3})(?:\1\d{3})*(?:\.\d+)?$/.test(t))t=t.replace(/[ ,]/g,'');else if(/^[+-]?0?,\d+$/.test(t))t=t.replace(',','.');if(!/^[+-]?(?:\d+\.?\d*|\.\d+)(?:e[+-]?\d+)?$/i.test(t))return null;const v=Number(t);return Number.isFinite(v)?v:null}
 // The field then shows the number that was used, so the picture, saved copy and printout match it.
@@ -33,7 +33,7 @@ function addDays(x,n){return new Date(x.getFullYear(),x.getMonth(),x.getDate()+n
 function days(s){const x=date(s);if(!x)return null;const t=date(today());return Math.round((Date.UTC(x.getFullYear(),x.getMonth(),x.getDate())-Date.UTC(t.getFullYear(),t.getMonth(),t.getDate()))/864e5);}
 function due(s){const n=days(s);return n===null?'Not set':n<0?'Overdue by '+(-n)+' day'+(n===-1?'':'s'):n===0?'Due today':n+' day'+(n===1?'':'s')+' left';}
 function table(host,cols,rows,empty){host.textContent='';if(!rows.length){const p=d.createElement('p');p.className='hint';p.textContent=empty;host.append(p);return;}
- const box=d.createElement('div');box.className='scroll';const t=d.createElement('table'),h=t.createTHead().insertRow();cols.forEach(c=>{const x=d.createElement('th');x.scope='col';x.textContent=c[0];h.append(x)});const b=t.createTBody();
+ const box=d.createElement('div');box.className='scroll';box.tabIndex=0;box.setAttribute('role','region');box.setAttribute('aria-label','Table: '+cols.map(c=>c[0]).filter(Boolean).join(', '));const t=d.createElement('table'),h=t.createTHead().insertRow();cols.forEach(c=>{const x=d.createElement('th');x.scope='col';x.textContent=c[0];h.append(x)});const b=t.createTBody();
  rows.forEach(r=>{const tr=b.insertRow();cols.forEach(c=>{const v=c[1](r),td=tr.insertCell();if(v instanceof w.Node)td.append(v);else td.textContent=v==null?'':v;})});box.append(t);host.append(box);}
 function button(text,fn,cls){const b=d.createElement('button');b.type='button';b.textContent=text;if(cls)b.className=cls;b.onclick=fn;return b;}
 function removeButton(b,label,refresh){return r=>button('Delete',()=>{if(w.confirm('Delete this '+label+'? If you sync, it is also removed from your account.')){remove(b,r._syncId||r.id);refresh();}});}

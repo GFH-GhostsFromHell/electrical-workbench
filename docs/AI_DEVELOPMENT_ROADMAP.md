@@ -573,14 +573,64 @@ A new tool gives the full installation procedure for the connection picked: eigh
 - `feature/home-daily-scenes`: Home on the website, Android, iPhone and Windows, and the website's Find a tool, show one of twelve places the owner has worked: nuclear, winery, highrise, satellite station, hospital, mine, school, switchyard, long term care, solar and wind, industrial plant, water treatment. The picture changes at midnight on the device's own clock and follows the theme. High Contrast stays plain. All four apps show the same place on the same day. Every picture is packed in the apps; the website keeps each one once it is used and fetches the next day's ahead of time. No calculation changed.
 - The words stay at 4.5:1 or better over all 36 pictures, measured at ten website widths; the picture is now faint on the left.
 - Sign-in keeps the transmission line. The same twelve pictures, moving, are on the blog's homepage (#318).
-- Not live until the owner approves the merge. Windows and iPhone need a release after that. iPhone App Store branch: `ios-client/project.yml` packs the `home-days` folder; keep that entry when it next takes main.
+- [x] Live on the website and in Google Play internal testing since 2026-12-31 (#319, `3fb6286c`). Windows 0.8.45 and TestFlight build 1034 bring it to the other two. iPhone App Store branch: `ios-client/project.yml` packs the `home-days` folder; keep that entry when it next takes main.
 - [ ] See it on a real Android phone, iPhone and Windows PC.
 
 ### 2026-12-31: Windows 0.8.44 published and TestFlight build 1033 uploaded
 - [x] Windows 0.8.44 is published (`windows-v0.8.44`, run 53042953690) from `adc8434a`. The published 0.8.43 updated itself to it on x64 and ARM64 (run 53043049048). New since 0.8.43: #306, #308, #310, #313, #314, #317. No existing calculation changed. The daily job site pictures (#319) are not in it.
 - [x] TestFlight build 1033 was uploaded from `3d9a0e2a` (#321, run 53041695346), with the same changes and the transformer steps packed for offline use. Apple processes it before testers see it. Not submitted to the App Store.
-- Next: a Windows and an iPhone release with #319, when the owner wants one.
 
 ### 2026-12-31: iPhone release line takes main for build 1034
 - `feature/ios-take-main-1231c`: main at `9d3fdc83` into `release/ios-remaining-tools`. New on iPhone since build 1033: a different job site on Home each day (#319), and Lighting Control Panels plans relays, zones and circuits from an office lighting layout (#309, #311, #312). The 36 pictures are packed in the `home-days` folder and `verify-ios-candidate.py` checks they are in the built app.
 - Not uploaded. TestFlight needs the owner's approval.
+
+### 2026-12-31: Windows 0.8.45 candidate and TestFlight build 1034
+- `release/windows-0.8.45`: version and notes only. New since 0.8.44: the daily job site pictures (#319) and the lighting layout to panel and control schedules (#309, #311, #312). No existing calculation changed. Not published; it needs the owner's approval.
+- `feature/ios-take-main-1231c`: the same main into `release/ios-remaining-tools`, with the pictures packed and checked in the built app. Not uploaded; TestFlight needs the owner's approval.
+
+### 2027-01-01: Install a Standby Generator, planner and steps
+- `feature/standby-generator-install`: the older Standby Generator & ATS worksheet only compared typed ratings, for single-phase. It stays, unchanged, and links to a new tool: a load list with motor starting, checks on the generator, transfer switch, neutral and gas, a site plan with clearances, every step for the hookup picked, first-run readings and a parts list. See [GENERATOR_INSTALLATION.md](GENERATOR_INSTALLATION.md).
+- No existing calculation changed. Website, Android and Windows offline; iPhone opens the hosted page. Offline copies move to v100.
+- Provisional: six points need a licensed Code or gas code book, listed there.
+- iPhone App Store branch must also pack the three `generator-install` files when it next takes main.
+- Not merged. Merging puts it on the website and Google Play internal testing, so it needs the owner's approval.
+- Next: fill the load list from a saved panel, and a generator on the one-line that carries these checks.
+
+### 2027-01-01: Standby power on the one-line drawing
+- `feature/one-line-standby-power`: a generator and its transfer switch can be added to a panel in one tap, checked against the real loads in an outage, and sent to the install steps. See [ONE_LINE_DRAWING.md](ONE_LINE_DRAWING.md).
+- New values are kept in saved files, the workbook and the exchange file. Older drawings open with the same loads and sizes. A generator or transfer switch already on one now gets findings in Checks.
+- Each supply of a transfer switch is drawn to its own contact. Offline copies move to v101.
+- iPhone: the App Store branch must also pack `one-line-standby.js` and `generator-install-engine.js`. Without them drawings still open, with no standby study.
+- [x] Live on the website and in Google Play internal testing (1191) since 2027-01-01 (#334, `e8e54570`).
+- `fix/one-line-keeps-focus`: a redraw dropped keyboard focus from an item, so Enter did nothing. Older than #334; its new browser test caught it on main.
+- Next: lock out single circuits inside a panel, and fuel and run time.
+
+### 2027-01-02: Daily Red Seal quiz on the website
+- `fix/daily-quiz-on-website`: Home linked to `/study-centre.html`, which only the Windows app had, so the website answered "This page is not available" (owner's report). The website now has the page, with the daily 25, the exam simulator and the history, also offline.
+- `study-centre.html`, `desktop-pages.css`, `desktop-pages.js` and `question-bank.js` moved from `windows-client-preview/Pages/` to the portal's static folder. The Windows app packs them from there, so there is one copy.
+- `page-links.test.cjs` fails when any website page links to a page the website does not have.
+- Android and iPhone have their own quiz screens and were not affected.
+
+### 2027-01-01: Wire and raceway sizes around a transfer switch
+- `feature/standby-service-sizing`, on top of #334. **Calculation fix:** with a 200 A main and an 80 A load, the wires to the meter and from the transfer switch to the panel were sized for 80 A (No. 4) with no warning. They now suit the 200 A breaker (3/0 copper). Saved drawings with a switch, transfer switch or unprotected supply wire can show a larger starting size. A size that was typed in is kept, and reported if it is too small.
+- Both supplies of a transfer switch have wire and raceway sizes at once. Raceway size shows beside the wire on the drawing.
+- Meter base, and a "House with a standby generator" drawing that opens on Sizes. Its ratings are examples.
+- **Crash fix, older than this branch:** a size and length typed on the side of a transfer switch that is off stopped the whole drawing.
+- No Code table or value was added. Offline copies move to v105.
+- Website, Android and Windows take it from the shared files. The iPhone App Store branch takes it when it next takes main; there are no new files to pack.
+- Not done: bonding wire size (Table 16 is not stored, so it is typed in), generator models, and lower output on natural gas.
+- Not tried on a physical device.
+- [x] Live since 2027-01-02 (#338, `005109fb`).
+
+### 2027-01-02: Review of the one-line wire sizes
+- `fix/one-line-split-switch-wire-size`, found while reviewing #338 after it was merged.
+- **Calculation fix:** a switch, meter base or transfer switch that feeds two things still hid the breaker ahead of it, so wires came out as No. 4 behind a 200 A main with no warning. Saved drawings like that can show a larger starting size. A typed size is kept, and reported if it is too small.
+- **Feeding back, older than #338 (#334):** a transfer switch wired straight to the utility gave a false danger warning and lost its generator sizes. A generator on the load side of a transfer switch, past a meter base, gave no warning. Both are right now.
+- A wire that carries more with the switch the other way takes the larger size.
+- New test: 600 random drawings against an independent check of the breaker ahead of each wire.
+- Feeders with motors, motor groups or welders below the split keep their own rules and are not matched to the breaker ahead. Offline copies move to v106.
+
+### 2027-01-02: iPhone release line takes main and #341
+- `feature/ios-take-main-0102`: `734d3ff9` (main at `005109fb` with #341) into `release/ios-remaining-tools`. New on iPhone since build 1034: the one-line wire size corrections, a meter base, standby power on the one-line, a house with a standby generator, and Install a Standby Generator, packed for offline use.
+- Not uploaded. TestFlight needs the owner's approval.
+- **Fix, in build 1034:** sending a lighting layout or counted plan symbols to the Panel Designer did nothing in the App Store edition, because its link rules did not know `?from=`. A new test checks every page-to-page link the scripts use against those rules.

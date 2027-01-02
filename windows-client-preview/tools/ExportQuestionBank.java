@@ -7,7 +7,7 @@ import java.nio.file.*;
  * From the repository root:
  *   S=desktop-client/src/main/java/com/example/desktop
  *   javac -d out/qb $S/PracticeQuestionBank.java $S/ExpandedPracticeBank*.java windows-client-preview/tools/ExportQuestionBank.java
- *   java -cp out/qb com.example.desktop.ExportQuestionBank windows-client-preview/Pages/question-bank.js
+ *   java -cp out/qb com.example.desktop.ExportQuestionBank portal/src/main/resources/static/question-bank.js
  */
 public final class ExportQuestionBank {
     private static String s(String v) {

@@ -377,3 +377,21 @@ Motor, motor feeder, transformer, raceway growth, voltage drop and fault paths h
 ### Transformer installation steps (2026-12-31)
 
 `transformer-install.html` adds no Code value to a calculation: sizes come from `transformerProtection`. **Unverified:** the steps cite Rules 2-308, 2-312, 10-114, 10-212, 10-616, 14-606, 26-004, 26-246, 26-248, 26-254 and 26-256 from ESA, Technical Safety BC, IAEI and maker documents, not the licensed Code. The 150 mm and 300 mm clearances under Rule 26-246 match a maker guide but were not read in the Code. Open points: [TRANSFORMER_INSTALLATION.md](TRANSFORMER_INSTALLATION.md).
+
+### Standby generator planner (2027-01-01)
+
+`generator-install.html` adds load arithmetic only: nameplate amps, spare, and one motor starting while the rest runs. It is tested against hand-worked answers and against `standby()` in `power-design.js`, which did not change. **Unverified:** it cites Rules 2-010, 2-024, 2-308, 2-328, 8-104, 10-210, 10-212, 10-214, 12-012, 14-612, 28-902, 28-904, 28-906 and Section 46 from ESA, TSSA and trade articles, not the licensed Code. Clearances are maker examples that the person replaces, except the gas vent distance, which is ESA's. Open points: [GENERATOR_INSTALLATION.md](GENERATOR_INSTALLATION.md).
+
+### Standby power on the one-line (2027-01-01)
+
+Load, hardest start and every pass or fail are tested against hand-worked values and against the generator planner. No existing one-line formula changed. Rule meanings (14-612, 28-902, 28-904, 28-906, 8-104, 10-210, 10-212, 10-214, 2-010, Section 46) stay **unverified** until compared with the licensed Code.
+
+## One-line wire sizes past switches and transfer switches (2027-01-01)
+No Code table or value was added. `one-line-engine.js` and `one-line-standby.js`. Ampacity and raceway areas keep their unverified status.
+
+| Item | Basis | Worked check | Status |
+| --- | --- | --- | --- |
+| Feeder wire suits the breaker ahead of it, past a switch, meter base or transfer switch | Rule 14-104, as already used for a breaker directly ahead | 200 A main, 80 A load: 3/0 copper, was No. 4 | **Unverified** against the licensed Code |
+| Supply wire suits the first breaker it runs to | The wire has no protection of its own ahead of it | 200 A main: 3/0 copper | **Unverified.** Utility and ESA service rules may ask for more |
+| Supply wire to a switch or meter base with several breakers carries them added together (2027-01-02) | Nothing limits the wire to one of them | Two 200 A mains: 400 A | **Unverified.** On the safe side: the Code may allow the calculated load |
+| Generator wire carries the nameplate current | Rule 28-904 as summarized in GENERATOR_INSTALLATION.md. The 115% case is not applied | 36 kVA at 240 V: 150 A | **Unverified** |
