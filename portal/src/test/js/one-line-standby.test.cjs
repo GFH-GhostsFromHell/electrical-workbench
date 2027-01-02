@@ -77,3 +77,31 @@ test('a meter base smaller than the main is caught, and it survives saving, ETAP
 });
 test('the house example has nothing to fix and a size on every run', () => { const d = E.templates.housegen.make(), r = solved(d); assert.deepEqual(r.issues.filter(i => i.level === 'bad'), []); for (const w of d.wires) assert.ok(r.wires[w.id].size, E.wireName(d, w)); });
 test('a size and length on the side that is off does not stop the studies', () => { const d = E.templates.ats.make(), w = d.wires.filter(q => q.to === of(d, 'ATS-1').id)[1]; Object.assign(w, { size: '2/0 AWG', lenM: 15 }); for (const position of ['normal', 'emergency', 'off']) { of(d, 'ATS-1').position = position; assert.equal(S.apply(d).flow !== undefined, true, position); } });
+// ---- one switch that feeds two things, and a service-rated transfer switch ----
+const U1 = ['U', null, 'utility', { volts: 240, phase: 1, faultKA: 10 }], LEN = { lenM: 5 };
+const standby = (d, to, kva = 32, amps = 150) => { const g = E.item(d, 'generator', 900, 0, { tag: 'Gen', volts: 240, phase: 1, kva, kw: kva }), c = E.item(d, 'breaker', 900, 100, { tag: 'GCB', rating: amps }); E.wire(d, g.id, c.id, { ...LEN }); E.wire(d, c.id, of(d, to).id, { ...LEN }); return d; };
+test('a switch that feeds two panels does not hide the breaker ahead of it', () => {
+  // By hand: 200 A needs 3/0 copper. Before 2027-01-02 the two wires ahead of the split came out as No. 4 for 80 A of load.
+  for (const type of ['ats', 'switch']) { const d = E.build('split', [U1, ['Main', 'U', 'breaker', { rating: 200 }, LEN], ['SW', 'Main', type, { rating: 200 }, LEN], ['P1', 'SW', 'panel', { rating: 200, amps: 40 }, LEN], ['P2', 'SW', 'panel', { rating: 200, amps: 40 }, LEN]]), r = solved(d); for (const w of d.wires) assert.equal(r.wires[w.id].size, '3/0 AWG', type + ' ' + E.wireName(d, w)); }
+});
+test('the wire to a meter base with two mains carries both', () => {
+  const d = E.build('two mains', [U1, ['Meter', 'U', 'switch', { rating: 400, kind: 'meter' }, LEN], ['M1', 'Meter', 'breaker', { rating: 200 }, LEN], ['M2', 'Meter', 'breaker', { rating: 200 }, LEN], ['P1', 'M1', 'panel', { rating: 200, amps: 40 }, LEN], ['P2', 'M2', 'panel', { rating: 200, amps: 40 }, LEN]]), r = solved(d);
+  near(run(d, r, 'U', 'Meter').need, 400, .01); assert.match(run(d, r, 'U', 'Meter').why, /200 A of M1 \+ 200 A of M2/); assert.equal(run(d, r, 'Meter', 'M1').size, '3/0 AWG');
+});
+test('feeding back: a service-rated switch straight on the utility is fine, a generator on the load side is not', () => {
+  for (const meter of [true, false]) for (const side of ['ATS', 'P']) for (const position of ['normal', 'emergency']) {
+    const d = standby(E.build('service', [U1, ...(meter ? [['Meter', 'U', 'switch', { rating: 200, kind: 'meter' }, LEN]] : []), ['ATS', meter ? 'Meter' : 'U', 'ats', { rating: 200, serviceA: 200, neut: 'solid', wcr: 22, position }, LEN], ['P', 'ATS', 'panel', { rating: 200, amps: 40 }, LEN]]), side), r = solved(d), name = `${meter} ${side} ${position}`;
+    assert.equal(r.issues.some(i => i.level === 'bad' && /feeding back/.test(i.text)), side === 'P', name); if (side === 'ATS') { assert.ok(!r.issues.some(i => /No generator reaches/.test(i.text)), name); assert.equal(run(d, r, 'GCB', 'ATS').size, '1/0 AWG', name); }
+  }
+});
+test('600 random drawings: no wire is smaller than the breaker ahead of it, and no size depends on where the switch sits', () => {
+  let s = 7, checked = 0; const rnd = () => (s = (s * 1103515245 + 12345) % 2147483648) / 2147483648, pick = a => a[Math.floor(rnd() * a.length)];
+  for (let k = 0; k < 600; k++) {
+    let n = 0, ats = null; const rows = [U1];
+    const grow = (p, depth) => { let t = depth > 4 ? 'load' : pick(['breaker', 'breaker', 'switch', 'ats', 'panel', 'load']); if (t === 'ats' && ats) t = 'switch'; const name = t + ++n, L = { lenM: 3 + Math.floor(rnd() * 20) }; if (t === 'ats') ats = name; rows.push([name, p, t, t === 'load' ? { kw: pick([2, 5, 10, 20]), pf: 1 } : t === 'panel' ? { rating: 400, amps: pick([20, 40, 80]) } : { rating: t === 'breaker' ? pick([60, 100, 200, 400]) : 400 }, L]); if (!['load', 'panel'].includes(t)) for (let c = pick([1, 1, 2, 3]); c--;) grow(name, depth + 1); };
+    grow('U', 0); const d = E.build('random', rows); if (ats) standby(d, ats, pick([10, 32, 48]), pick([60, 150, 200, 400]));
+    const it = id => d.items.find(i => i.id === id), guard = id => { const i = it(id); return i.type === 'breaker' ? i.rating : ['switch', 'ats'].includes(i.type) ? Math.max(0, ...d.wires.filter(w => w.to === id).map(w => guard(w.from))) : 0; };
+    const sizes = ['normal', ...(ats ? ['emergency'] : [])].map(position => { const q = JSON.parse(JSON.stringify(d)); for (const i of q.items) if (i.type === 'ats') i.position = position; const r = Y.apply(q, E.calculate(q)); return d.wires.map(w => { const x = r.wires[w.id]; if (x?.need) { checked++; assert.ok(x.ampacity + 1e-6 >= Math.max(guard(w.from), x.need), `${k} ${it(w.from).tag} > ${it(w.to).tag}: ${x.size}`); } return x?.size; }); });
+    if (ats) assert.deepEqual(sizes[1], sizes[0], String(k));
+  } assert.ok(checked > 3000, String(checked));
+});

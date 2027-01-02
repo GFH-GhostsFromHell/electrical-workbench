@@ -596,3 +596,12 @@ A new tool gives the full installation procedure for the connection picked: eigh
 - Website, Android and Windows take it from the shared files. The iPhone App Store branch takes it when it next takes main; there are no new files to pack.
 - Not done: bonding wire size (Table 16 is not stored, so it is typed in), generator models, and lower output on natural gas.
 - Not tried on a physical device.
+- [x] Live since 2027-01-02 (#338, `005109fb`).
+
+### 2027-01-02: Review of the one-line wire sizes
+- `fix/one-line-split-switch-wire-size`, found while reviewing #338 after it was merged.
+- **Calculation fix:** a switch, meter base or transfer switch that feeds two things still hid the breaker ahead of it, so wires came out as No. 4 behind a 200 A main with no warning. Saved drawings like that can show a larger starting size. A typed size is kept, and reported if it is too small.
+- **Feeding back, older than #338 (#334):** a transfer switch wired straight to the utility gave a false danger warning and lost its generator sizes. A generator on the load side of a transfer switch, past a meter base, gave no warning. Both are right now.
+- A wire that carries more with the switch the other way takes the larger size.
+- New test: 600 random drawings against an independent check of the breaker ahead of each wire.
+- Feeders with motors, motor groups or welders below the split keep their own rules and are not matched to the breaker ahead. Offline copies move to v106.

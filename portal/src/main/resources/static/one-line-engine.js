@@ -270,6 +270,8 @@ function calculate(d) {
   // Sizes: a wire or device is set by the equipment on its load side, or by a transformer right above it.
   const device = n => TYPES[n.item.type].device;
   const below = n => { while (device(n) && n.item.type !== 'vfd' && n.kids.length === 1) n = n.kids[0]; return n; };
+  /** Everything a wire ends up feeding, past every switch and breaker. One switch can feed two panels. */
+  const ends = n => device(n) && n.item.type !== 'vfd' && n.kids.length ? n.kids.flatMap(ends) : [n];
   const above = n => { let p = n.parent; while (p && p.item.type === 'switch') p = p.parent; return p; };
   const high = v => v > 750;
   /** What protects a wire: the nearest breaker or fuse on its supply side, past switches, meter bases and transfer switches.
@@ -284,10 +286,13 @@ function calculate(d) {
     const all = ups.map(u => guardOver(u, seen)); if (i.type === 'ats' && pos(i.serviceA)) all.push({ item: i, rate: pos(i.serviceA) });
     return all.filter(g => g.rate).sort((a, b) => b.rate - a.rate)[0] || all.find(g => g.source) || {};
   }
-  /** The first breaker or fuse a supply's own wire runs to, or the main breaker in its panel. Only a rating that was entered counts. */
+  /** The first breaker or fuse a supply's own wire runs to, or the main breaker in its panel. Only a rating that was entered counts.
+   * Where a switch or meter base feeds several, nothing limits the wire ahead to one of them, so they add up. */
   function firstGuard(n) {
-    while (n && ['switch', 'ats'].includes(n.item.type) && !pos(n.item.serviceA)) n = n.kids.length === 1 ? n.kids[0] : null; if (!n) return null; const i = n.item;
-    const rate = i.type === 'ats' ? pos(i.serviceA) : ['breaker', 'fuse'].includes(i.type) ? pos(i.rating) : i.type === 'panel' && i.mainType === 'breaker' ? pos(i.mainA) : null; return rate ? { item: i, rate } : null;
+    if (['switch', 'ats'].includes(n.item.type) && !pos(n.item.serviceA) && n.kids.length > 1) { const all = n.kids.map(k => firstGuard(k) || { rate: R(k.item.id).amps || 0, name: f(R(k.item.id).amps || 0) + ' A of load at ' + tag(k.item), bare: true }); return all.every(g => g.bare) ? null : { several: true, rate: all.reduce((a, g) => a + g.rate, 0), name: all.map(g => g.name).join(' + ') }; }
+    if (['switch', 'ats'].includes(n.item.type) && !pos(n.item.serviceA) && n.kids.length === 1) return firstGuard(n.kids[0]);
+    const i = n.item;
+    const rate = i.type === 'ats' ? pos(i.serviceA) : ['breaker', 'fuse'].includes(i.type) ? pos(i.rating) : i.type === 'panel' && i.mainType === 'breaker' ? pos(i.mainA) : null; return rate ? { item: i, rate, name: f(rate) + ' A of ' + tag(i) } : null;
   }
   /** A main or feeder breaker does not exceed the rating of the panel or bus it protects. */
   function basis(n) {
@@ -373,15 +378,15 @@ function calculate(d) {
     } else {
       let z = up.outZ ?? up.z, drop = up.outDrop ?? up.drop, known = up.outKnown ?? up.faultKnown; const w = n.wire, wr = out.wires[w.id] = { live: true, amps: r.amps, phases: r.phases, v: r.zk ? r.v : up.outV ?? up.v, p: r.zk ? r.p : up.outP ?? up.p, down: i.id }; if (r.zk) z = mul(z, r.zk);
       const one = r.p === 1 && wr.p === 3; // a single-phase load tapped from a three-phase point
-      let b = basis(n); const ahead = n.parent.item, feeds = below(n).item;
+      let b = basis(n); const ahead = n.parent.item, feeds = below(n).item, fed = ends(n);
       // A feeder wire also matches the breaker or fuse ahead of it. Motor and transformer circuits follow their own rules.
-      if (b && (feeds.type === 'load' || TYPES[feeds.type].bar) && !group(below(n)) && !b.mix?.starters && !welder(feeds) && !high(wr.v)) {
+      if (b && fed.some(e => e.item.type === 'load' || TYPES[e.item.type].bar) && fed.every(e => !['motor', 'vfd'].includes(e.item.type) && !group(e) && !welder(e.item) && !(e.item.type === 'splitter' && tapGroup(e)?.starters)) && !b.mix?.starters && !high(wr.v)) {
         const g = guardOver(ahead.id);
         if (g.rate > b.need || (g.rate && b.big)) b = { ...b, need: g.rate, why: 'to match the ' + f(g.rate) + ' A of ' + tag(g.item) + ' ahead of it' };
         else if (g.source) {
           // Nothing protects this wire yet, so it suits the first breaker it runs to, and a generator's own nameplate current.
           const first = firstGuard(n), own = g.source.type === 'generator' && pos(g.source.kva) ? g.source.kva * 1000 / ((wr.p === 3 ? SQRT3 : 1) * wr.v) : 0;
-          if (first?.rate > b.need) b = { ...b, need: first.rate, why: 'to suit the ' + f(first.rate) + ' A of ' + tag(first.item) + ', the first breaker or fuse after ' + tag(g.source) };
+          if (first?.rate > b.need) b = { ...b, need: first.rate, why: 'to suit the ' + first.name + ', the first ' + (first.several ? 'breakers or fuses' : 'breaker or fuse') + ' after ' + tag(g.source) };
           if (own > b.need + .05) b = { ...b, need: own, why: 'the nameplate current of ' + tag(g.source) + ', ' + f(own) + ' A' };
         }
       }
@@ -416,7 +421,7 @@ function calculate(d) {
         if (rate && b2?.mix?.ceiling && rate > b2.mix.ceiling && rate > (nextUp(RATINGS, wr.ampacity || 0) || 0)) issue('bad', i.id, tag(i) + ' is ' + f(rate) + ' A, over the ' + f(b2.mix.ceiling) + ' A limit for the group on ' + tag(below(n).item) + '.');
         r.useRating = rate || (['breaker', 'fuse', 'recloser', 'starter'].includes(i.type) ? r.suggested : null); r.sized = !rate;
         if (rate && r.amps > rate + .05) issue('bad', i.id, tag(i) + ' is rated ' + f(rate) + ' A but carries ' + f(r.amps) + ' A.');
-        else if (rate && meter(i)) { const main = guardOver(i.id).rate ? null : firstGuard(n); if (main && main.rate > rate + .05) issue('bad', i.id, tag(i) + ' is rated ' + f(rate) + ' A, less than the ' + f(main.rate) + ' A of ' + tag(main.item) + ' after it.'); }
+        else if (rate && meter(i)) { const main = guardOver(i.id).rate ? null : firstGuard(n); if (main && !main.several && main.rate > rate + .05) issue('bad', i.id, tag(i) + ' is rated ' + f(rate) + ' A, less than the ' + f(main.rate) + ' A of ' + tag(main.item) + ' after it.'); }
         const end = below(n); if (rate && r.suggested && ['breaker', 'fuse', 'recloser'].includes(i.type) && rate > r.suggested && (end.item.type === 'motor' || end.item.type === 'transformer')) issue('warn', i.id, tag(i) + ' is ' + f(rate) + ' A. The starting size here is ' + f(r.suggested) + ' A (' + b2.ocpdWhy + ').');
       }
       if (TYPES[i.type].bar && pos(i.rating)) for (const k of n.kids) if (device(k) && below(k).item.type === 'transformer') { const q = basis(k); if (q?.ocpd > pos(i.rating) && !pos(k.item.rating)) issue('warn', k.item.id, tag(below(k).item) + ' needs a ' + f(q.ocpd) + ' A breaker, more than the ' + f(pos(i.rating)) + ' A rating of ' + tag(i) + '. Use a smaller transformer, or feed it from further up.'); }

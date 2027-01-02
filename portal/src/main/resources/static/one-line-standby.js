@@ -13,7 +13,10 @@ const onUtility = d => same(d, i => i.type === 'ats' ? { position: 'normal' } : 
 /** Utilities gone, and every switch with two supplies on its second one. */
 function inOutage(d, keepHeld) {
   const o = same(d, i => i.type === 'ats' && incoming(d, i).length > 1 ? { position: 'emergency' } : keepHeld && i.shed ? { shed: false } : {}), gone = new Set(o.items.filter(i => i.type === 'utility').map(i => i.id));
-  return { ...o, items: o.items.filter(i => !gone.has(i.id)), wires: o.wires.filter(w => !gone.has(w.from) && !gone.has(w.to)) };
+  // A switch wired straight to the utility keeps a dead stub there. Without it the generator's wire would count as the first supply.
+  const ats = new Set(o.items.filter(i => i.type === 'ats').map(i => i.id)), stubs = [], wires = [];
+  for (const w of o.wires) { if (!gone.has(w.from) && !gone.has(w.to)) wires.push(w); else if (gone.has(w.from) && ats.has(w.to)) { const id = 'dead:' + w.id; stubs.push({ ...o.items.find(i => i.id === w.from), id, type: 'bus', rating: null }); wires.push({ ...w, from: id }); } }
+  return { ...o, items: [...o.items.filter(i => !gone.has(i.id)), ...stubs], wires };
 }
 const sum = s => s ? Object.values(s).reduce((a, z) => [a[0] + z.re, a[1] + z.im], [0, 0]) : [0, 0];
 const top = n => { while (n?.parent) n = n.parent; return n?.item || null; };
@@ -36,10 +39,10 @@ function generatorLoad(g, t, r) {
   const kva = Math.max(x.kva || 0, k3(x.p) * x.v * (x.amps || 0) / 1000), spare = Math.max(0, num(g.spare) ?? 20), L = { missing, kw: x.kw || 0, kva, amps: x.amps || 0, startKva: start ? start.kva : null, biggest: start?.name || null, guess: !!start?.guess, spare };
   if (!(kva > 0)) missing.push('Nothing with a load is fed from it in an outage.'); L.ok = !missing.length; L.needKw = L.kw * (1 + spare / 100); L.needKva = L.kva * (1 + spare / 100); return L;
 }
-/** The utility this generator is joined to, or could be by closing breakers when `shut` counts open ones as closed. A transfer switch is a wall here, because it cannot join its two supplies. */
+/** The utility this generator is joined to, or could be by closing breakers when `shut` counts open ones as closed. A transfer switch cannot join its two supplies, so a generator on one of them stops there. One wired to its load side does reach the utility. */
 function canJoin(d, g, shut) {
   const by = new Map(d.items.map(i => [i.id, i])), seen = new Set([g.id]), todo = [g.id];
-  while (todo.length) { const id = todo.pop(); for (const w of d.wires) { const o = w.from === id ? w.to : w.to === id ? w.from : null, i = o && by.get(o); if (!i || seen.has(o) || (!shut && i.open === true)) continue; if (i.type === 'utility') return i; if (i.type === 'ats' && w.to === o) { if (incoming(d, i).length > 1) for (const q of d.wires) if (q.from === o && !seen.has(q.to)) { seen.add(q.to); todo.push(q.to); } continue; } if (by.get(id).type === 'ats') continue; seen.add(o); todo.push(o); } }
+  while (todo.length) { const id = todo.pop(); for (const w of d.wires) { const o = w.from === id ? w.to : w.to === id ? w.from : null, i = o && by.get(o); if (!i || seen.has(o) || (!shut && i.open === true)) continue; if (i.type === 'utility') return i; if (i.type === 'ats' && w.to === o) { if (incoming(d, i).length > 1) { seen.add(o); for (const q of d.wires) if (q.from === o && !seen.has(q.to)) { seen.add(q.to); todo.push(q.to); } } continue; } seen.add(o); todo.push(o); } }
   return null;
 }
 
@@ -92,10 +95,13 @@ function rules(d, s) {
   if (has('solid')) add('ESA Bulletin 10-10-10', 'The switch does not open the neutral, so the generator neutral is not bonded at the generator. Label: NEUTRAL FLOATING.'); if (has('switched') || has('none')) add('Rules 10-212 and 10-214', 'The generator is its own source, so its neutral is bonded once, at the generator, with a grounding electrode. Label: NEUTRAL BONDED TO FRAME.');
   add('Rule 2-010', 'Plans go to ESA first at 600 A single-phase or 400 A three-phase, for life safety loads, and for more than 10 kW in parallel with the utility.'); if (at.some(a => a.life)) add('Section 46', 'Life safety supplies have their own rules, with CSA C282.'); return out;
 }
-/** Sizes for the side of a transfer switch that is off now. Each is worked out with that side on, so the sizes do not depend on where the switch sits. */
+/** Sizes for the side of a transfer switch that is off now. Each is worked out with that side on, so the sizes do not depend on where the switch sits.
+ * A wire or device that is live now, but carries more with the switch the other way, takes the larger size. */
 function bothSides(d, r) {
   if (!d.items.some(i => i.type === 'ats')) return r; const states = [['utility', onUtility(d)], ['generator', inOutage(d)]].map(([on, q]) => [on, E.calculate(q)]), idle = new Set(), seen = new Set(r.issues.map(q => q.text));
   for (const w of d.wires) { const x = r.wires[w.id]; if (!x || (x.live && x.need)) continue; const hit = states.find(([, q]) => q.wires[w.id]?.live && q.wires[w.id].need); if (hit) { const y = hit[1].wires[w.id]; Object.assign(x, y, { live: x.live, amps: x.live ? x.amps : y.amps, drop: x.live ? x.drop : y.drop, dropV: x.live ? x.dropV : y.dropV, idle: hit[0], idleAmps: y.amps }); idle.add(w.id); } }
+  for (const w of d.wires) { const x = r.wires[w.id]; if (!x?.live || !x.need || idle.has(w.id)) continue; for (const [, q] of states) { const y = q.wires[w.id]; if (y?.live && y.need > x.need + .05) { Object.assign(x, y, { amps: x.amps }); idle.add(w.id); } } }
+  for (const i of d.items) { const x = r.items[i.id]; if (!x?.live || !T[i.type].device || !x.sized) continue; for (const [, q] of states) { const y = q.items[i.id]; if (y?.live && y.suggested > (x.suggested || 0)) { Object.assign(x, { suggested: y.suggested, useRating: y.useRating }); idle.add(i.id); } } }
   for (const i of d.items) { const x = r.items[i.id]; if (!x || x.live || !T[i.type].device) continue; const hit = states.find(([, q]) => q.items[i.id]?.live); if (hit) { const y = hit[1].items[i.id]; Object.assign(x, { suggested: y.suggested, useRating: y.useRating, sized: y.sized, v: y.v, p: y.p, idle: hit[0] }); idle.add(i.id); } }
   for (const [, q] of states) for (const s of q.issues) if (idle.has(s.id) && !seen.has(s.text)) { seen.add(s.text); r.issues.push(s); }
   return r;
