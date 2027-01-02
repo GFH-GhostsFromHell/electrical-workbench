@@ -1,0 +1,25 @@
+title: Closing a tie breaker can push your other breakers past their limit
+excerpt: The voltages barely moved, so it looked harmless. But two breakers went from 97% to 129% of what they can safely interrupt.
+paper: My original Georgian College report for Power Transmission and Distribution 2 (ELEC 3009), October 2020, done in ETAP software. Original title: Introduction to ETAP.
+
+<h2>The short answer</h2>
+<p>Closing a tie connects two sources in parallel. Your load is the same, so the voltage hardly changes. But the <strong>fault current goes up</strong>. If a breaker can’t interrupt that much, it can explode when a fault happens.</p>
+<h2>What we did</h2>
+<p>This was a sample plant in the ETAP software. We ran it twice: once with the tie open and a capacitor bank on, and once with the tie closed and the capacitors off.</p>
+<h2>What looked fine</h2>
+<table><thead><tr><th></th><th>Tie open</th><th>Tie closed</th></tr></thead><tbody><tr><td>Lowest bus voltage</td><td>95.9%</td><td>95.8%</td></tr><tr><td>Load current on that bus</td><td>510.1 A</td><td>510.6 A</td></tr></tbody></table>
+<p>If you only looked at the voltmeters, you would say nothing happened.</p>
+<h2>What wasn’t</h2>
+<figure src="tie-breaker-duty.svg" alt="Bar chart: breaker rating 33.5 kiloamps, with the tie open 32.4, and with the tie closed 43.2.">Two of the plant’s breakers, from the software’s alert screen.</figure>
+<p>With the tie open they were already at 97% of their rating. With it closed, <strong>129%</strong>. They also went over their limit for closing onto a fault and holding it.</p>
+<p>At the 4160 V substation the fault current went from 27.3 to 36.1 kA. That is a third more.</p>
+<h2>What to do about it</h2>
+<ul><li><strong>Before you close a tie,</strong> ask for the short circuit study for that exact arrangement. “We’ve always done it” isn’t a study.</li><li><strong>Interlock it.</strong> Many plants use key interlocks so two mains and a tie can never all be closed at once.</li><li><strong>If you must parallel for a moment</strong> to transfer without an outage, keep it short, and have someone qualified approve it.</li><li><strong>Redo the arc flash labels.</strong> More fault current changes those too.</li></ul>
+<p>The same thing happens when a utility puts in a bigger transformer. Nothing in your building changed, but your old panels may now be underrated.</p>
+<h2>The alert that was there both times</h2>
+<p>One small breaker showed up as overloaded in both runs: <strong>353 A through a 10 A setting</strong>. That is 35 times too much. In real life it would trip at once. In a model, it almost always means a typing mistake in the settings.</p>
+<p>Software will happily calculate with a wrong number. Read the alerts first, and explain every one, before you trust the rest.</p>
+<h2>What the original report got wrong</h2>
+<ul><li><strong>It gave the lowest voltage as 98.67%.</strong> That is the first line in the table. The lowest is 95.9%, on the next bus.</li><li><strong>It saw “a lot more critical alerts” and didn’t say what they were.</strong> They were the most important result in the lab.</li><li><strong>It didn’t mention the 353 A alert.</strong></li></ul>
+<h2>Sources</h2>
+<ul><li>All figures are from the ETAP reports and alert screens shown in the original report below.</li></ul>

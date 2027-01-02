@@ -1,0 +1,27 @@
+title: Lose a transformer and the voltage falls. And when a ground fault is the worst one.
+excerpt: The report said the voltage went up. It went down. This project also shows a ground fault 35% bigger than a three-phase one.
+paper: My original Georgian College report for Power Transmission and Distribution 2 (ELEC 3009), November 2020, done in ETAP software. Original title: ETAP Project, Project 4.
+
+<h2>The short answer</h2>
+<ul><li>Take one of two parallel transformers out, and the load’s voltage <strong>drops</strong>. The one that is left carries double the current.</li><li>Right beside a grounded delta-wye transformer, a <strong>ground fault can be bigger</strong> than a three-phase fault. Breakers have to be sized for that.</li></ul>
+<h2>The system</h2>
+<p>Two power stations feed a 345 kV system. In the middle, two 200 MVA transformers, side by side, feed a 175 MVA load at 46 kV. This is a common way to build a station, because either transformer can carry the load by itself.</p>
+<h2>One transformer out</h2>
+<figure src="transformer-out-voltage.svg" alt="Bar chart: load voltage 93.2% with both transformers and 89.4% with one.">Worked out from the power the load took.</figure>
+<p>The report looked at one transformer, saw its power rise from 68.5 to 126.9 MW, and decided that voltage and power had gone up. But before, there were <strong>two</strong> transformers sharing:</p>
+<table><thead><tr><th></th><th>Both in</th><th>One out</th></tr></thead><tbody><tr><td>Power to the load</td><td>136.8 MW</td><td>125.7 MW</td></tr><tr><td>Through each transformer</td><td>68.4 MW</td><td>125.7 MW</td></tr><tr><td>Load voltage</td><td>93.2%</td><td>89.4%</td></tr></tbody></table>
+<p>The load got <strong>less</strong>. Double the current through the remaining transformer means double the voltage lost in it.</p>
+<p>The transformer itself is fine, at about 70% of its rating. The customer isn’t. Real stations have tap changers that move by themselves to bring the voltage back.</p>
+<h2>Which fault is the biggest?</h2>
+<figure src="ground-fault-higher.svg" alt="Bar chart at the load bus: one phase to ground 11.8 kiloamps, three phase 8.7, two phases 7.5.">From ETAP. The hand calculation agrees within 2%.</figure>
+<p>We are taught that three-phase faults are the worst. Here, the ground fault is 35% higher.</p>
+<p>It comes from the delta-wye transformer. For ground fault current, the delta winding acts like a short path, so only the transformer’s own impedance counts. The lines and generators beyond it are left out of that part.</p>
+<p>The same is true in most buildings, right at the secondary of the service transformer. <strong>Check both faults</strong> before you choose equipment there. Farther down the feeder, three-phase takes the lead again.</p>
+<p>Where it is too high, utilities put a resistor or reactor in the neutral.</p>
+<h2>Checking the power flow</h2>
+<p>Power moves through a line because of the angle between its two ends. Using the voltages and a 1° difference, the report calculated 39.5 MW from one side and 29.0 from the other. ETAP says 39.8 and 29.0.</p>
+<p>That is an excellent match, and good practice. One degree on a 345 kV line moves about 40 MW.</p>
+<h2>What the original report got wrong</h2>
+<ul><li><strong>It said removing a transformer raised the voltage,</strong> because impedance went down. Impedance goes up.</li><li><strong>It compared power at two different places.</strong> It took one line’s 29.0 MW from a bus that two lines feed, got −10.6 MW, and called it poor transfer. The line only lost a fraction of a megawatt.</li><li><strong>It didn’t notice that the ground fault was the largest.</strong></li></ul>
+<h2>Sources</h2>
+<ul><li>ETAP values are from the original report below. Load voltages are worked out from the power delivered, for a load of 157.5 MW at full voltage.</li></ul>

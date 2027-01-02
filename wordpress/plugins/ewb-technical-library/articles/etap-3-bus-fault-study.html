@@ -1,0 +1,26 @@
+title: Breakers need the biggest fault. Relays need the smallest.
+excerpt: Open one line and the fault current drops by half. A relay set for the normal system may never see it.
+paper: My original Georgian College report for Power Transmission and Distribution 2 (ELEC 3009), November 2020, done in ETAP software. Original title: ETAP 3.
+
+<h2>The short answer</h2>
+<p>Most people only ask for the <strong>highest</strong> fault current, to choose breakers. You need the <strong>lowest</strong> one as well. If a relay is set above that, it will sit and watch a fault burn.</p>
+<h2>The system</h2>
+<figure src="five-bus-line-out.svg" alt="Bus 2 fed from bus 5 and bus 4. The breaker on the line from bus 5 is open, so only the longer line from bus 4 is left.">The part that matters. Two lines feed bus 2, and the shorter one is out.</figure>
+<p>We put a fault on the 345 kV bus 2 with both lines in service, then opened one and did it again.</p>
+<figure src="line-out-fault-current.svg" alt="Bar chart: both lines in 2.89 kiloamps, one line out 1.35.">Less than half.</figure>
+<table><thead><tr><th>Fault</th><th>Both in</th><th>One out</th></tr></thead><tbody><tr><td>Three phase</td><td>2.89 kA</td><td>1.35 kA</td></tr><tr><td>Two phases</td><td>2.50 kA</td><td>1.17 kA</td></tr><tr><td>One to ground</td><td>2.27 kA</td><td>0.91 kA</td></tr></tbody></table>
+<h2>What that does to protection</h2>
+<p>From the biggest to the smallest, this bus runs from 2.89 down to 0.91 kA. That is more than three to one.</p>
+<ul><li><strong>Breakers:</strong> must handle the top number, plus room to grow.</li><li><strong>Relays:</strong> must pick up on the bottom number, with the line out. That means well below 0.91 kA.</li><li><strong>And still not trip on load.</strong> If the load is close to 0.91 kA, plain overcurrent can’t do the job. You need <a href="/transmission-line-protection/">distance protection</a>, which looks at voltage as well.</li></ul>
+<p>So run the study for every arrangement you could really end up in: one line out for maintenance, one transformer out, or on the generator.</p>
+<h2>Checking it by hand</h2>
+<p>With one line out, the impedance to the fault is 0.1236 per unit. The base current at 345 kV is 167.3 A.</p>
+<p>167.3 ÷ 0.1236 = <strong>1354 A</strong>. The software says 1346, a difference of 0.6%. I also checked it with both lines in, which the report didn’t, and got 2917 against 2891.</p>
+<p>A phase-to-phase fault is 87% of a three-phase fault, as long as the forward and backward impedances match. 0.866 × 1354 = 1173 A. The software says 1166.</p>
+<p>That is what a good match looks like. Compare it with <a href="/etap-2-short-circuit-study/">the lab before, where a 15% gap was hiding a mistake</a>.</p>
+<h2>Ohms, or ohms per mile?</h2>
+<p>There is a note to myself in the report: make sure it is set to total ohms. It is worth repeating. It is one of the easiest mistakes to make in any study software, and nothing warns you.</p>
+<h2>What the original report got wrong</h2>
+<ul><li><strong>It said the fault current “has to travel farther.”</strong> The main reason is simpler: one of two parallel paths is gone.</li><li><strong>Its first table is mislabelled.</strong> It gives two phases as 2.932 kA, higher than three phases. Its own later table says 2.504, which fits.</li><li><strong>It wrote a 1.05 starting voltage</strong> and then calculated with 1.00. The answer is right for 1.00, which is also what the software used.</li><li><strong>It explained the small gap as a different algorithm.</strong> It is the line resistance that the hand method leaves out.</li></ul>
+<h2>Sources</h2>
+<ul><li>ETAP values are from the original report below. The checks are recalculated from the impedances it lists.</li></ul>

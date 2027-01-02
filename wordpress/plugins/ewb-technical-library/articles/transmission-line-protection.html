@@ -1,0 +1,29 @@
+title: How a relay knows where the fault is: distance protection explained
+excerpt: Divide volts by amps and you get ohms. Ohms tell you how far down the line the fault is. Ours was off by 5% until the sum was fixed.
+paper: My original Georgian College report for Power Transmission and Distribution 2 (ELEC 3009), December 2020, done in LVSIM simulation software. Original title: Transmission Line Protection.
+
+<h2>The short answer</h2>
+<p>A distance relay divides voltage by current. The result, in ohms, is how much line there is between it and the fault. Less than the whole line means the fault is on <em>its</em> line, so it trips. It doesn’t care how strong the source is that day.</p>
+<h2>Measuring the line</h2>
+<p>First, short the far end and measure. Ohms = volts ÷ amps, and the watts tell you the resistance: R = P ÷ I².</p>
+<table><thead><tr><th>Section</th><th>Resistance</th><th>Reactance</th></tr></thead><tbody><tr><td>1</td><td>9.1 Ω</td><td>59.9 Ω</td></tr><tr><td>2</td><td>15.3 Ω</td><td>119.7 Ω</td></tr><tr><td>Whole line</td><td>24.4 Ω</td><td>179.5 Ω</td></tr></tbody></table>
+<p>In total that is 181 Ω.</p>
+<h2>The two zones</h2>
+<figure src="distance-relay-zones.svg" alt="Two circles from the origin. Fault 1 is inside the small circle, zone 1. Fault 2 is only inside the larger one, zone 2. Normal load is far outside.">Anything inside a circle trips.</figure>
+<ul><li><strong>Zone 1</strong> reaches 84% of the line and trips at once. It stops short on purpose. Meters aren’t perfect, and it must never trip for a fault on the next line.</li><li><strong>Zone 2</strong> reaches 114%. It covers the last piece and a bit beyond, so it waits to let the next relay go first.</li></ul>
+<p>Normal load is 493 Ω. It is far outside both, so it is safe.</p>
+<h2>Where was the fault?</h2>
+<p>For a three-phase fault, use the phase voltage and the phase current:</p>
+<p>120.5 V ÷ 1.987 A = 60.6 Ω. Divide by 181: <strong>33% of the way down the line</strong>.</p>
+<p>The lab called it the “midpoint.” It is really the joint between the two sections, and the first is a third of the total. So the answer is right on.</p>
+<p>For two phases touching, use the voltage <em>between</em> them, and count both wires: 208.7 ÷ (2 × 1.72) = 60.5 Ω. It is <strong>33% again</strong>, as it should be. Same place, different fault, same answer. That is the whole beauty of it.</p>
+<p>A crew can drive straight to it, and not have to walk 100 km of line.</p>
+<h2>The fault at the far end</h2>
+<p>120.9 ÷ 0.665 = 182 Ω. That is 100% of the line. Zone 1 can’t see it, so it waits for zone 2, often about 0.3 to 0.5 seconds. On a big system, that is a long time.</p>
+<p>The fix is for the relays at each end to talk. If both see a fault pointing toward each other, it is on the line between them, and both trip at once.</p>
+<h2>What fools it</h2>
+<ul><li><strong>Resistance in the fault,</strong> like an arc or a tree. It moves the point to the right and can push it out of the circle.</li><li><strong>A second source</strong> feeding the fault from the other side. The relay thinks it is farther away.</li><li><strong>A blown voltage transformer fuse.</strong> Zero volts looks just like a fault at the front door. Relays have a check for this. Make sure it is turned on.</li><li><strong>Very heavy load</strong> on a long line.</li></ul>
+<h2>What the original report got wrong</h2>
+<ul><li><strong>It put the three-phase fault at 28.9%.</strong> It used line voltage, then divided by two. That sum is for two-phase faults.</li><li><strong>It put the two-phase fault at 32.1%.</strong> It used one current when the question asked for the average.</li><li><strong>It swapped the labels</strong> on its last two calculations. The one called load is the fault, and the one called fault is the load. The numbers themselves are good: 0.662 A against 0.665, and 0.247 against 0.245.</li><li><strong>It described the zones well,</strong> and then didn’t say why zone 1 stops short.</li></ul>
+<h2>Sources</h2>
+<ul><li>Simulated readings and zone settings are from the original report below. Line impedance and fault locations are recalculated.</li></ul>
