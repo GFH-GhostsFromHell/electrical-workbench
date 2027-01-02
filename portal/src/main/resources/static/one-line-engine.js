@@ -37,7 +37,7 @@ const TYPES = {
   breaker: { name: 'Breaker', prefix: 'CB', device: true, props: { rating: null, kaic: null, open: false, ...RELAY, shed: false } },
   recloser: { name: 'Recloser', prefix: 'RC', device: true, props: { rating: null, kaic: null, open: false, ...RELAY } },
   fuse: { name: 'Fused switch', prefix: 'FU', device: true, props: { rating: null, kaic: null, open: false, shed: false } },
-  switch: { name: 'Switch (disconnect)', prefix: 'SW', device: true, props: { rating: null, open: false } },
+  switch: { name: 'Switch (disconnect)', prefix: 'SW', device: true, props: { rating: null, open: false, kind: '' } },
   ats: { name: 'Transfer switch', prefix: 'ATS', device: true, props: { rating: null, position: 'normal', auto: 'auto', neut: '', wcr: null, serviceA: null, life: false } },
   starter: { name: 'Motor starter', prefix: 'MS', device: true, props: { rating: null, open: false, shed: false } },
   vfd: { name: 'Drive (VFD)', prefix: 'VFD', device: true, props: { rating: null } },
@@ -53,6 +53,8 @@ const turn = (a, deg) => { const r = deg * Math.PI / 180; return C(a.re * Math.c
 const split = (z, xr) => { const r = z / Math.hypot(1, xr); return C(r, r * xr); };
 const PAIRS = ['AB', 'BC', 'CA'], SINGLE = ['A', 'B', 'C'], KEYS = [...PAIRS, ...SINGLE]; // between two phases, or one phase to neutral
 const welder = i => i.type === 'load' && (i.kind === 'arc' || i.kind === 'resistance');
+/** A meter base is a switch that is never opened, so every study and file already knows what to do with it. */
+const meter = i => i.type === 'switch' && i.kind === 'meter';
 /** A lighting control panel set up relay by relay. One read from a file that only holds its amps stays an ordinary load. */
 const lcp = i => !!lighting && i.type === 'load' && i.kind === 'lcp' && !!i.lcp;
 /** A welder's load is its rated current times the duty cycle factor. Kept in amps, so every study and file sees the same load. */
@@ -270,6 +272,23 @@ function calculate(d) {
   const below = n => { while (device(n) && n.item.type !== 'vfd' && n.kids.length === 1) n = n.kids[0]; return n; };
   const above = n => { let p = n.parent; while (p && p.item.type === 'switch') p = p.parent; return p; };
   const high = v => v > 750;
+  /** What protects a wire: the nearest breaker or fuse on its supply side, past switches, meter bases and transfer switches.
+   * After a transfer switch either supply can feed the wire, so the larger of the two counts, whichever side is on now.
+   * With none, `source` is the supply the wire comes straight from. */
+  function guardOver(id, seen = new Set()) {
+    const i = t.by.get(id); if (!i || seen.has(id)) return {}; seen.add(id);
+    if (TYPES[i.type].source) return { source: i };
+    if (['breaker', 'fuse'].includes(i.type)) { const rate = pos(i.rating) || (t.node.has(id) ? basis(t.node.get(id))?.ocpd : null); return rate ? { item: i, rate } : {}; }
+    if (i.type !== 'switch' && i.type !== 'ats') return {};
+    const live = t.node.get(id)?.parent?.item.id, ups = i.type === 'ats' ? d.wires.filter(w => w.to === id).map(w => w.from) : [live ?? d.wires.find(w => w.to === id)?.from];
+    const all = ups.map(u => guardOver(u, seen)); if (i.type === 'ats' && pos(i.serviceA)) all.push({ item: i, rate: pos(i.serviceA) });
+    return all.filter(g => g.rate).sort((a, b) => b.rate - a.rate)[0] || all.find(g => g.source) || {};
+  }
+  /** The first breaker or fuse a supply's own wire runs to, or the main breaker in its panel. Only a rating that was entered counts. */
+  function firstGuard(n) {
+    while (n && ['switch', 'ats'].includes(n.item.type) && !pos(n.item.serviceA)) n = n.kids.length === 1 ? n.kids[0] : null; if (!n) return null; const i = n.item;
+    const rate = i.type === 'ats' ? pos(i.serviceA) : ['breaker', 'fuse'].includes(i.type) ? pos(i.rating) : i.type === 'panel' && i.mainType === 'breaker' ? pos(i.mainA) : null; return rate ? { item: i, rate } : null;
+  }
   /** A main or feeder breaker does not exceed the rating of the panel or bus it protects. */
   function basis(n) {
     const b = rawBasis(n), end = below(n).item, max = TYPES[end.type].bar && pos(end.rating); if (!b?.ocpd || !max || b.ocpd <= max || b.need > max * 1.25 + .05) return b;
@@ -356,7 +375,16 @@ function calculate(d) {
       const one = r.p === 1 && wr.p === 3; // a single-phase load tapped from a three-phase point
       let b = basis(n); const ahead = n.parent.item, feeds = below(n).item;
       // A feeder wire also matches the breaker or fuse ahead of it. Motor and transformer circuits follow their own rules.
-      if (b && ['breaker', 'fuse'].includes(ahead.type) && (feeds.type === 'load' || TYPES[feeds.type].bar) && !group(below(n)) && !b.mix?.starters && !welder(feeds) && !high(wr.v)) { const rate = pos(ahead.rating) || basis(n.parent)?.ocpd; if (rate > b.need || (rate && b.big)) b = { ...b, need: rate, why: 'to match the ' + f(rate) + ' A of ' + tag(ahead) + ' ahead of it' }; }
+      if (b && (feeds.type === 'load' || TYPES[feeds.type].bar) && !group(below(n)) && !b.mix?.starters && !welder(feeds) && !high(wr.v)) {
+        const g = guardOver(ahead.id);
+        if (g.rate > b.need || (g.rate && b.big)) b = { ...b, need: g.rate, why: 'to match the ' + f(g.rate) + ' A of ' + tag(g.item) + ' ahead of it' };
+        else if (g.source) {
+          // Nothing protects this wire yet, so it suits the first breaker it runs to, and a generator's own nameplate current.
+          const first = firstGuard(n), own = g.source.type === 'generator' && pos(g.source.kva) ? g.source.kva * 1000 / ((wr.p === 3 ? SQRT3 : 1) * wr.v) : 0;
+          if (first?.rate > b.need) b = { ...b, need: first.rate, why: 'to suit the ' + f(first.rate) + ' A of ' + tag(first.item) + ', the first breaker or fuse after ' + tag(g.source) };
+          if (own > b.need + .05) b = { ...b, need: own, why: 'the nameplate current of ' + tag(g.source) + ', ' + f(own) + ' A' };
+        }
+      }
       // From a splitter to its disconnect, the tap rules decide how small the wire may be.
       if (b && ahead.type === 'splitter' && splitter && TYPES[i.type].device && !high(wr.v)) {
         const own = basis(n), rate = pos(i.rating) || own?.ocpd, feed = out.wires[n.parent.wire?.id]?.ampacity, m = num(w.lenM), run = w.run || (/^PVC|plastic|ENT|rigid pvc/i.test(w.raceway || '') ? 'plastic' : w.raceway ? 'metal' : '');
@@ -388,6 +416,7 @@ function calculate(d) {
         if (rate && b2?.mix?.ceiling && rate > b2.mix.ceiling && rate > (nextUp(RATINGS, wr.ampacity || 0) || 0)) issue('bad', i.id, tag(i) + ' is ' + f(rate) + ' A, over the ' + f(b2.mix.ceiling) + ' A limit for the group on ' + tag(below(n).item) + '.');
         r.useRating = rate || (['breaker', 'fuse', 'recloser', 'starter'].includes(i.type) ? r.suggested : null); r.sized = !rate;
         if (rate && r.amps > rate + .05) issue('bad', i.id, tag(i) + ' is rated ' + f(rate) + ' A but carries ' + f(r.amps) + ' A.');
+        else if (rate && meter(i)) { const main = guardOver(i.id).rate ? null : firstGuard(n); if (main && main.rate > rate + .05) issue('bad', i.id, tag(i) + ' is rated ' + f(rate) + ' A, less than the ' + f(main.rate) + ' A of ' + tag(main.item) + ' after it.'); }
         const end = below(n); if (rate && r.suggested && ['breaker', 'fuse', 'recloser'].includes(i.type) && rate > r.suggested && (end.item.type === 'motor' || end.item.type === 'transformer')) issue('warn', i.id, tag(i) + ' is ' + f(rate) + ' A. The starting size here is ' + f(r.suggested) + ' A (' + b2.ocpdWhy + ').');
       }
       if (TYPES[i.type].bar && pos(i.rating)) for (const k of n.kids) if (device(k) && below(k).item.type === 'transformer') { const q = basis(k); if (q?.ocpd > pos(i.rating) && !pos(k.item.rating)) issue('warn', k.item.id, tag(below(k).item) + ' needs a ' + f(q.ocpd) + ' A breaker, more than the ' + f(pos(i.rating)) + ' A rating of ' + tag(i) + '. Use a smaller transformer, or feed it from further up.'); }
@@ -618,6 +647,11 @@ const templates = {
   panel: { name: 'Transformer and 120/208 V panel with branch circuits', make: () => { const d = build('Lighting and receptacle panel', [
     ['Utility 600 V', null, 'utility', { volts: 600, faultKA: 18 }], ['Main', 'Utility 600 V', 'breaker', {}], ['Panel A 600 V', 'Main', 'bus', { rating: 400 }], ['CB-T1', 'Panel A 600 V', 'breaker', {}], ['T1', 'CB-T1', 'transformer', { volts: 208, z: 4, spare: 25 }, { lenM: 10 }], ['CB-LP', 'T1', 'breaker', {}], ['Panel LP', 'CB-LP', 'panel', { rating: 225 }, { lenM: 5 }]]);
     return circuits(d, 'Panel LP', 208, 3, [['light', 6], ['recept', 8], ['water', 1], ['heat', 2, { each: 5 }], ['ac', 1], ['ev', 1], ['other', 2, { name: 'Copier' }], ['spare', 2]]); } },
+  housegen: { name: 'House with a standby generator: meter base, transfer switch and every wire', make: () => {
+    const run = (lenM, more) => ({ lenM, raceway: 'EMT', neutral: true, ...more });
+    const d = build('House with standby generator', [['Utility', null, 'utility', { volts: 240, phase: 1, faultKA: 10 }], ['Meter base', 'Utility', 'switch', { rating: 200, kind: 'meter' }], ['Main', 'Meter base', 'breaker', { rating: 200 }, run(2)], ['Transfer switch', 'Main', 'ats', { rating: 200, neut: 'solid' }, run(1)], ['House panel', 'Transfer switch', 'panel', { rating: 200, method: 'dwelling', area: 140 }, run(3)]]);
+    const a = d.items.find(i => i.type === 'ats'), g = item(d, 'generator', a.x + 215, a.y - 208, { tag: 'Generator', volts: 240, phase: 1, kva: 32, kw: 32 }), b = item(d, 'breaker', a.x + 215, a.y - 104, { tag: 'Gen breaker', rating: 150 });
+    wire(d, g.id, b.id, { tag: '' }); wire(d, b.id, a.id, { tag: '', ...run(15) }); return circuits(d, 'House panel', 240, 1, [['light', 5], ['recept', 8], ['dryer', 1], ['ac', 1]]); } },
   house: { name: 'House: 120/240 V panel, dwelling demand', make: () => { const d = build('House service', [['Utility 240 V', null, 'utility', { volts: 240, phase: 1, faultKA: 10 }], ['Main', 'Utility 240 V', 'breaker', {}], ['House panel', 'Main', 'panel', { rating: 200, method: 'dwelling', area: 140 }, { lenM: 8 }]]);
     return circuits(d, 'House panel', 240, 1, [['light', 5], ['recept', 8], ['range', 1], ['dryer', 1], ['water', 1], ['heat', 2], ['ac', 1], ['ev', 1]]); } },
   feeder: { name: 'Protection study: 4.8 kV feeder with relay and recloser', make: () => { const d = build('Feeder protection study', [
@@ -674,6 +708,6 @@ function fromDesigner(nodes) {
 /** What a panel's circuits take together, for the studies and the files. */
 const panelLoad = (i, v, p) => { const w = panels.work(i, v, p, wireOhms); if (i.circuits?.length && i.circuits.every(c => c.feeder) && pos(i.amps)) return { va: (p === 3 ? SQRT3 : 1) * v * pos(i.amps), pf: pos(i.pf) || .95 }; return { va: w.va, pf: w.pf || 1 }; };
 const under = a => RATINGS.reduce((best, v) => v <= a + 1e-9 ? v : best, null);
-const api = { syncPanelFeeders, addFeeder, linkFeeders, poleChoices, fedBy, supplyAt, TYPES, LIMIT, circuit, pick, put, copyWire, RUNS, splitter, welder, lighting, lcp, syncLoad, addTaps, splitterDrawing, area, KOHM, under, panels, panelLoad, FT, RELAY, tie, lineOhms, wireOhms, blocked, held, calculate, trace, arrange, blank, item, wire, build, clean, templates, tag, wireName, fmt: f, uid, nextTag, nextWire, sizes: m => calc.tables[m === 'aluminum' ? 'aluminum' : 'copper'].map(r => r[0]), num, pos };
+const api = { syncPanelFeeders, addFeeder, linkFeeders, poleChoices, fedBy, supplyAt, TYPES, LIMIT, circuit, pick, put, copyWire, RUNS, splitter, welder, meter, lighting, lcp, syncLoad, addTaps, splitterDrawing, area, KOHM, under, panels, panelLoad, FT, RELAY, tie, lineOhms, wireOhms, blocked, held, calculate, trace, arrange, blank, item, wire, build, clean, templates, tag, wireName, fmt: f, uid, nextTag, nextWire, sizes: m => calc.tables[m === 'aluminum' ? 'aluminum' : 'copper'].map(r => r[0]), num, pos };
 if (typeof module === 'object' && module.exports) module.exports = api; else root.EWBOneLine = api;
 })(typeof globalThis === 'object' ? globalThis : this);

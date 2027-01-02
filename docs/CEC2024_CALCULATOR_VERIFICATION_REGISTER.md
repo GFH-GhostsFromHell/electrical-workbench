@@ -385,3 +385,12 @@ Motor, motor feeder, transformer, raceway growth, voltage drop and fault paths h
 ### Standby power on the one-line (2027-01-01)
 
 Load, hardest start and every pass or fail are tested against hand-worked values and against the generator planner. No existing one-line formula changed. Rule meanings (14-612, 28-902, 28-904, 28-906, 8-104, 10-210, 10-212, 10-214, 2-010, Section 46) stay **unverified** until compared with the licensed Code.
+
+## One-line wire sizes past switches and transfer switches (2027-01-01)
+No Code table or value was added. `one-line-engine.js` and `one-line-standby.js`. Ampacity and raceway areas keep their unverified status.
+
+| Item | Basis | Worked check | Status |
+| --- | --- | --- | --- |
+| Feeder wire suits the breaker ahead of it, past a switch, meter base or transfer switch | Rule 14-104, as already used for a breaker directly ahead | 200 A main, 80 A load: 3/0 copper, was No. 4 | **Unverified** against the licensed Code |
+| Supply wire suits the first breaker it runs to | The wire has no protection of its own ahead of it | 200 A main: 3/0 copper | **Unverified.** Utility and ESA service rules may ask for more |
+| Generator wire carries the nameplate current | Rule 28-904 as summarized in GENERATOR_INSTALLATION.md. The 115% case is not applied | 36 kVA at 240 V: 150 A | **Unverified** |

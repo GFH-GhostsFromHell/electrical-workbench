@@ -92,10 +92,18 @@ function rules(d, s) {
   if (has('solid')) add('ESA Bulletin 10-10-10', 'The switch does not open the neutral, so the generator neutral is not bonded at the generator. Label: NEUTRAL FLOATING.'); if (has('switched') || has('none')) add('Rules 10-212 and 10-214', 'The generator is its own source, so its neutral is bonded once, at the generator, with a grounding electrode. Label: NEUTRAL BONDED TO FRAME.');
   add('Rule 2-010', 'Plans go to ESA first at 600 A single-phase or 400 A three-phase, for life safety loads, and for more than 10 kW in parallel with the utility.'); if (at.some(a => a.life)) add('Section 46', 'Life safety supplies have their own rules, with CSA C282.'); return out;
 }
+/** Sizes for the side of a transfer switch that is off now. Each is worked out with that side on, so the sizes do not depend on where the switch sits. */
+function bothSides(d, r) {
+  if (!d.items.some(i => i.type === 'ats')) return r; const states = [['utility', onUtility(d)], ['generator', inOutage(d)]].map(([on, q]) => [on, E.calculate(q)]), idle = new Set(), seen = new Set(r.issues.map(q => q.text));
+  for (const w of d.wires) { const x = r.wires[w.id]; if (!x || (x.live && x.need)) continue; const hit = states.find(([, q]) => q.wires[w.id]?.live && q.wires[w.id].need); if (hit) { const y = hit[1].wires[w.id]; Object.assign(x, y, { live: x.live, amps: x.live ? x.amps : y.amps, drop: x.live ? x.drop : y.drop, dropV: x.live ? x.dropV : y.dropV, idle: hit[0], idleAmps: y.amps }); idle.add(w.id); } }
+  for (const i of d.items) { const x = r.items[i.id]; if (!x || x.live || !T[i.type].device) continue; const hit = states.find(([, q]) => q.items[i.id]?.live); if (hit) { const y = hit[1].items[i.id]; Object.assign(x, { suggested: y.suggested, useRating: y.useRating, sized: y.sized, v: y.v, p: y.p, idle: hit[0] }); idle.add(i.id); } }
+  for (const [, q] of states) for (const s of q.issues) if (idle.has(s.id) && !seen.has(s.text)) { seen.add(s.text); r.issues.push(s); }
+  return r;
+}
 const LEVEL = { fix: 'bad', look: 'warn', todo: 'info' };
 /** Puts the findings with the drawing's other checks. */
 function apply(d, r) {
-  const s = r.standby = study(d); if (!s.any) return r; const seen = new Set(r.issues.map(q => q.text)), rank = ['bad', 'warn', 'info'];
+  const s = r.standby = study(d); if (!s.any) return r; bothSides(d, r); const seen = new Set(r.issues.map(q => q.text)), rank = ['bad', 'warn', 'info'];
   for (const q of s.rows) if (LEVEL[q.state]) { const text = `${q.tag}, ${q.name.toLowerCase()}: ${q.text}${q.ref ? ' ' + q.ref + '.' : ''}`; if (!seen.has(text)) { seen.add(text); r.issues.push({ level: LEVEL[q.state], id: q.owner, text }); } }
   r.issues.sort((a, b) => rank.indexOf(a.level) - rank.indexOf(b.level)); return r;
 }
@@ -132,6 +140,6 @@ function handoff(d, genId) {
   }
   const str = v => pos(v) ? round(v) : ''; return { at: Date.now(), from: String(d.name || 'One-line').slice(0, 80), more: got.switches.length - 1, job: { system: sys.id, scope: pos(a.serviceA) ? 'service' : 'after', neutral: a.neut || 'solid', auto: a.auto === 'manual' ? 'manual' : 'auto', lifeSafety: a.life === true, spare: String(num(g.spare) ?? 20), loads: rows.slice(0, 60), kw: str(g.kw), kva: str(g.kva), startAs: 'kva', start: str(g.startKva), breaker: str(x.breaker), mark: g.mark || '', normal: str(x.normal), ats: str(a.rating), fault: str(x.faultKA), wcr: str(a.wcr) } };
 }
-const api = { study, apply, insert, cannot, swap, handoff, HAND, inOutage, onUtility };
+const api = { study, apply, bothSides, insert, cannot, swap, handoff, HAND, inOutage, onUtility };
 if (node) module.exports = api; else root.EWBStandby = api;
 })(typeof globalThis === 'object' ? globalThis : this);
