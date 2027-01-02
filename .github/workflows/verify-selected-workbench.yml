@@ -96,5 +96,6 @@ jobs:
           PLAYWRIGHT_MODULE="$PWD/node_modules/playwright-core" AXE_MODULE="$PWD/node_modules/axe-core/axe.min.js" node scripts/test-ai-assist-browser.cjs
           PLAYWRIGHT_MODULE="$PWD/node_modules/playwright-core" node scripts/test-button-words-browser.cjs
           PLAYWRIGHT_MODULE="$PWD/node_modules/playwright-core" AXE_MODULE="$PWD/node_modules/axe-core/axe.min.js" node scripts/test-accessibility-browser.cjs
+          WIDTH=1280 ONLY=study-centre PLAYWRIGHT_MODULE="$PWD/node_modules/playwright-core" AXE_MODULE="$PWD/node_modules/axe-core/axe.min.js" node scripts/test-accessibility-browser.cjs
           PLAYWRIGHT_MODULE="$PWD/node_modules/playwright-core" AXE_MODULE="$PWD/node_modules/axe-core/axe.min.js" node scripts/test-signed-in-accessibility-browser.cjs
           WIDTH=320 THEMES=daylight PLAYWRIGHT_MODULE="$PWD/node_modules/playwright-core" AXE_MODULE="$PWD/node_modules/axe-core/axe.min.js" node scripts/test-signed-in-accessibility-browser.cjs
